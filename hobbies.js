@@ -20,19 +20,19 @@ export const CATEGORIES = {
   craft: 'Yarn, fabric and paper',
   make: 'Building and making',
   food: 'Cooking and baking',
-  drink: 'Drinks and tasting',
+  drink: 'Drinks',
   garden: 'Plants and gardening',
   nature: 'Nature and wildlife',
   adventure: 'Outdoor adventure',
   water: 'On the water',
   winter: 'Snow and ice',
-  sport: 'Sports',
-  move: 'Fitness and dance',
+  sport: 'Cycling and active play',
+  move: 'Fitness',
   calm: 'Slow living',
   music: 'Music',
-  stage: 'Stage, film and photo',
+  stage: 'Photography and storytelling',
   words: 'Reading and writing',
-  game: 'Games and puzzles',
+  game: 'Puzzles and quiet games',
   tech: 'Tech and science',
   collect: 'Collecting and history',
   learn: 'Learning new skills',
@@ -44,7 +44,7 @@ export const CATEGORIES = {
 const RAW = `
 #art
 Pencil drawing|i11s2|Sketch whatever is in front of you
-Urban sketching|o11d2|Draw streets and cafés on location
+Urban sketching|o11d2|Draw streets and squares on location
 Watercolour painting|b11d2|Loose washes, happy accidents
 Oil painting|i12s2|Slow, rich colour on canvas
 Acrylic painting|i11d2|Fast-drying and forgiving
@@ -170,30 +170,30 @@ Pastry making|i12d2|Croissants from scratch
 Chocolate making|i12d2|Temper, fill and snap
 Candy making|i11d1|Caramels, brittle and marshmallows
 Homemade pasta|i11d2|Roll it, cut it, eat it tonight
-Pizza making|b12d2|Chase the perfect crust
+Pizza making|b12d2|Perfect crust, garden toppings
 Grilling|o12g2|Fire, smoke and friends
 Smoking food|o12s2|Low, slow and worth the wait
-Dutch oven cooking|o11d2|One heavy pot over coals
+Dutch oven cooking|o11d2|One heavy pot of beans over coals
 Sushi rolling|i12d2|Easier in pairs
-Dumpling folding|i11g2|Fold a hundred, freeze half
-Ramen from scratch|i12d2|A weekend broth project
-Curry from scratch|i11d2|Toast and grind your own spices
+Dumpling folding|i11g2|Cabbage, tofu and mushroom fillings
+Ramen from scratch|i12d2|A rich vegetable broth project
+Curry from scratch|i11d2|Mild, fragrant and full of vegetables
 Vegan cooking|i11d2|Plants as the main event
-Cooking a new country weekly|i12d2|Travel by dinner plate
+Cooking a new country weekly|i12d2|Travel by vegetarian dinner plate
 Family recipe archiving|i11d3|Save grandma's cooking on paper
 Wok cooking|i21d2|Fast, hot and loud
 Cheese making|i12d2|Start with ricotta
 Yoghurt making|i11s2|Milk, warmth and one spoonful
-Fermenting vegetables|i11d2|Kimchi, sauerkraut and pickles
+Fermenting vegetables|i11d2|Sauerkraut and crunchy carrots
 Canning and preserves|i11d2|Jars of summer for January
 Jam making|i11d2|Sticky, sweet and giftable
 Ice cream making|i12d2|Invent your own flavours
 Food photography|i12d2|Make dinner look its best
-Bento box making|i11s2|Lunch as a tiny artwork
+Bento box making|i11s2|A colourful vegetarian lunch
 Gingerbread houses|i11d1|Architecture you can eat
 Supper club hosting|i22g3|Cook for a full table
-Restaurant hunting|b12d1|Try every place in town
-Street food hunting|o12d1|Follow the longest queue
+Restaurant hunting|b12d1|Try every vegetarian place in town
+Street food hunting|o12d1|Find the best meat-free stalls
 Cooking classes|i12d2|Learn a cuisine side by side
 Blind taste tests|i11d1|Is the pricey one really better?
 Spice blending|i11d2|Your own house mixes
@@ -207,13 +207,13 @@ Loose-leaf tea|i11d2|A whole world in small cups
 Japanese tea ceremony|i11d2|Hospitality as an art form
 Gongfu tea brewing|i11d2|Many short steeps, one pot
 Kombucha brewing|i11d2|Fizzy tea you grow yourself
-Mocktail mixing|i11d1|Clever drinks without alcohol
+Mocktail mixing|i11d1|Colourful drinks, always alcohol-free
 Cocktail mixing|i12d1|Shake, stir and garnish
 Wine tasting|b12d1|Learn what you actually like
 Beer brewing|i12d1|A batch every few weeks
 Cider making|b12d1|Press apples in autumn
 Mead making|i12s1|Honey, water, patience
-Herbal infusions|b11d2|Blend teas from the garden
+Herbal infusions|b11d2|Mint, lemon balm and chamomile
 Smoothies and juicing|i11d1|Colourful breakfast experiments
 Homemade lemonades|i11d1|Syrups, citrus and bubbles
 Hot chocolate tasting|i11d1|Serious cocoa for cold evenings
@@ -280,7 +280,7 @@ Cloud spotting|o11d2|Lie down and look up
 Storm watching|o11d1|From somewhere safe and dry
 Weather station keeping|b12s2|Your own daily climate record
 Forest bathing|o11d2|Walk slowly, notice everything
-Sunrise watching|o11d2|Set the alarm, bring coffee
+Sunrise watching|o11d2|Set the alarm, bring a blanket
 Sunset picnics|o11d2|Same sky, better sandwiches
 Nature journaling|o11d2|Sketch and note what you see
 Leaf collecting|o11d2|Best in October
@@ -331,7 +331,7 @@ Slacklining|o21d2|Balance between two trees
 #water
 Swimming laps|i21s2|Good for everything, easy on joints
 Open water swimming|o31d2|Lakes, sea and a bright buoy
-Cold water dipping|o21d2|Two minutes, then tea
+Cold water dipping|o21d2|Two minutes, then a warm towel
 Snorkelling|o22d2|Float above another world
 Scuba diving|o33d2|You always dive with a buddy
 Freediving|o32d2|One breath, calm mind
@@ -362,7 +362,7 @@ Thermal baths|i12d1|Warm water, no phones
 Model boating|o12s1|Regattas on the pond
 Stone skipping|o11d1|Beat your record of seven
 #winter
-Downhill skiing|o33d2|Speed, views and hot chocolate
+Downhill skiing|o33d2|Speed, views and mountain air
 Snowboarding|o33d2|A rough first day, then bliss
 Cross-country skiing|o32d2|Silent forests, full workout
 Ski touring|o33d2|Earn every turn
@@ -387,7 +387,7 @@ Basketball|b31g2|Pick-up games or just hoops
 Volleyball|i31g2|Keep it off the floor
 Beach volleyball|o31g2|Two a side on sand
 Tennis|o32d2|Singles against each other or doubles together
-Table tennis|i21d2|Small table, big rivalry
+Table tennis|i21d2|Small table, easy fun
 Badminton|i21d2|Easy to start, hard to stop
 Squash|i32d2|Four walls and quick feet
 Padel|b32g2|Doubles that anyone can enjoy
@@ -403,11 +403,11 @@ Lacrosse|o32g2|Catch, cradle, throw
 Ultimate frisbee|o31g2|Self-refereed and good-natured
 Disc golf|o11d2|Golf with frisbees, mostly free
 Golf|o23d2|A long walk with a small ball
-Minigolf|b11d1|Windmills and grudges
+Minigolf|b11d1|Windmills and lucky bounces
 Bowling|i12d1|Rented shoes and strikes
 Pétanque|o11d1|Toss, chat, repeat
 Bocce|o11d1|Lawn bowls, Italian style
-Croquet|o11d1|Politely ruthless
+Croquet|o11d1|Hoops, mallets and an easy pace
 Darts|i11d1|A board on the wall is enough
 Billiards|i11d1|Angles, chalk and quiet
 Archery|b22d2|Breathe, aim, release
@@ -485,7 +485,7 @@ Pole fitness|i32s2|Serious strength
 Aerial silks|i32s2|Climb, wrap and drop
 Zumba|i21g2|A party that counts as cardio
 #calm
-Meditation|i11d3|Sit still for ten minutes
+Meditation|i11d3|Ten minutes of quiet reflection
 Breathwork|i11d2|Calm on demand
 Journaling|i11s3|A page a day
 Gratitude lists|i11d3|Three good things each night
@@ -525,7 +525,7 @@ Playing drums|i22s2|Tell the neighbours
 Hand percussion|b11g2|Cajón, djembe and bongos
 Playing bass guitar|i12s2|Every band needs one
 Playing flute|i12s2|Light, breathy and portable
-Playing saxophone|i13s2|Instant late-night mood
+Playing saxophone|i13s2|Warm, rich and expressive
 Playing trumpet|i12s2|Bright and bold
 Playing harmonica|b11s2|Fits in a pocket
 Playing accordion|i13s2|A whole band in a box
@@ -546,7 +546,7 @@ Synthesizers|i13s2|Knobs, cables and strange noises
 DJing|i12d1|Blend one song into the next
 Beatboxing|i11s1|Your mouth is the drum kit
 Rapping|i11d2|Rhythm, rhyme and nerve
-Going to concerts|b12d2|Pick a band each, take turns
+Going to concerts|b12d2|Choose uplifting music together
 Classical concerts and opera|i12d2|Dress up, sit back
 Jazz nights|i12d2|Small tables, long solos
 Music festivals|o13g1|Tents, wristbands and sunburn
@@ -657,7 +657,7 @@ Logic puzzles|i11d1|Who owns the zebra?
 Speedcubing|i11s1|Under a minute is possible
 Mechanical puzzles|i12s1|Boxes that refuse to open
 Pub quizzes|i11g1|You know more than you think
-Trivia games|i11d1|Settle who's smarter
+Trivia games|i11d1|Learn something from every answer
 Couch co-op video games|i12d1|One screen, two controllers
 Online multiplayer games|i12g1|Headsets and heroics
 Cosy video games|i12d1|Farms, fishing and friendly villagers
@@ -759,7 +759,7 @@ Economics and investing|i11d2|Plan the future with charts
 Budgeting as a game|i11d1|Beat last month
 Debating|i11g2|Argue the side you dislike
 Public speaking|i11g2|Less scary every time
-Memory training|i11s2|Memorise a deck of cards
+Memory training|i11s2|Learn whole chapters by heart
 Speed reading|i11s2|More books, same evenings
 Shorthand writing|i11s2|A secret-looking script
 Knot tying|b11d2|Bowline, then show off
@@ -777,7 +777,7 @@ Car driving skills|o13d2|Track days and skid pans
 Learning to fly|o23s2|Lessons in a tiny plane
 Boat licence|o12d2|Then rent one all summer
 Etiquette and hosting|i11d2|Set a beautiful table
-Self-tailoring and style|i12d1|Dress like you mean it
+Self-tailoring and style|i12d1|Neat clothes that truly fit
 Hairdressing at home|i11d2|Requires real trust
 Make-up artistry|i12d1|Everyday or dramatic
 Nail art|i11d1|Tiny canvases
@@ -808,7 +808,7 @@ Hot spring trips|o12d1|Soak with a view
 Theme parks|o13d1|Front row or not at all
 Zoo and aquarium visits|b12d1|Everyone picks a favourite
 Bridge and tower climbing|o22d1|The view is the prize
-Village hopping|o11d2|One café in each
+Village hopping|o11d2|A new village each time
 Farm stays|o12d2|Wake up with the goats
 Pretend holiday evenings|i11d1|One country, food, film and music
 Travel journals|b11d2|Tickets, sketches and notes
@@ -847,7 +847,7 @@ Community choir or band|i11g3|No audition needed
 Repair café helping|i11d3|Fix things for strangers
 Mentoring|i11s3|Pass on what you know
 Tutoring|i11s3|Explain it until it clicks
-Visiting older neighbours|i11d3|Tea, cake and stories
+Visiting older neighbours|i11d3|Cake, company and stories
 Church or community group|i11g3|A weekly place to belong
 Charity runs|o31g3|Sore legs, good cause
 Fundraising|b11g3|Bake sales and big ideas
@@ -871,14 +871,71 @@ Playing with kids|b21g3|Build the fort properly
 Toy making for children|i11d3|Wooden, sewn or cardboard
 Local politics|i11g3|Turn up and speak
 Museum or heritage guiding|b11g2|Tell visitors the good bits
-Language café hosting|i11g3|Coffee and beginners
+Language café hosting|i11g3|Biscuits and beginners
 `;
 
 // Add new hobbies here, at the end, as:  category|Name|code|hint
 const LATER = `
+food|Vegetarian cooking|i11d2|A new meat-free dish every week
+food|Seitan and gluten steaks|i11d2|Knead, simmer and slice
+food|Tofu and tempeh making|i11d2|From dry soybeans to dinner
+food|Vegetable grilling|o11d2|Peppers, courgettes and corn over coals
+food|Vegetable sushi|i11d2|Avocado, cucumber and carrot rolls
+food|Bean burgers and patties|i11d2|Find your house recipe
+food|Nut butters and plant spreads|i11d2|Almond, cashew and sunflower
+food|Wholegrain baking|i11d2|Hearty loaves with seeds
+food|Carob sweets|i11d1|Fudge and truffles without cocoa
+food|Sprouting|i11d2|Fresh greens from a jar
+food|Soup of the week|i11d2|One big pot, shared with neighbours
+food|Healthy cooking workshops|i11g3|Teach others simple, wholesome food
+drink|Plant milk making|i11d2|Oat, almond and soy
+drink|Grain and chicory drinks|i11d1|Roasted flavour, no caffeine
+drink|Infused waters|i11d1|Cucumber, berries and mint
+drink|Fresh juice pressing|b12d2|Apples and grapes, straight from the press
+nature|Lessons from nature|o11d3|Look for what creation can teach
+calm|Bible reading together|i11d3|A chapter each, then talk about it
+calm|Memorising scripture|i11d3|One verse a week, out loud
+calm|Family worship|i11d3|A song, a reading and a prayer
+calm|Prayer journal|i11d3|Write requests, then look back
+calm|Bible marking|i11d3|Colours and chains of verses
+music|Singing in parts at home|i11d3|Find your harmony line
+music|Playing hymns|i11d3|One plays, one sings
+music|Singing in care homes|i11g3|Old songs, bright faces
+words|Missionary biographies|i11d3|Read true stories of courage
+words|Devotional writing|i11s3|Short thoughts to encourage others
+game|Bible quizzes|i11d2|Ask each other, look up the answers
+learn|Bible history and maps|i11d2|Trace the journeys place by place
+learn|Biblical Hebrew and Greek|i11d2|Read a verse in its own words
+learn|Studying prophecy|i11d3|Compare passage with passage
+learn|Natural remedies|b11d2|Water, herbs, rest and fresh air
+learn|Healthy living course|i11d2|Change one habit a month together
+people|Cooking for someone who is ill|i11d3|Soup and a short visit
+people|Visiting the sick|i11d3|Time, a listening ear, a prayer
+people|Sharing books and leaflets|b11d3|A friendly word at the door
+people|Hosting a Bible study|i11g3|An open table and open questions
+people|Helping new parents|i11d3|A meal, a wash, an hour of sleep
 `;
 
-export const HOBBIES = [];
+// Hobbies no longer offered. The list is vegetarian, alcohol-free and caffeine-free,
+// and favours calm, useful and shared things over competition and spectacle. They
+// stay in the list above because links count positions; delete a name here to bring
+// it back (then raise DEAL in core.js, because rounds will deal differently).
+const RETIRED = new Set([
+  // Meat, fish, alcohol, caffeine, cheese and sharp condiments
+  "Grilling", "Smoking food", "Sushi rolling", "Chocolate making", "Cheese making", "Spice blending", "Hot sauce making", "Speciality coffee", "Latte art", "Coffee roasting", "Loose-leaf tea", "Japanese tea ceremony", "Gongfu tea brewing", "Kombucha brewing", "Cocktail mixing", "Wine tasting", "Beer brewing", "Cider making", "Mead making", "Hot chocolate tasting", "Cheese tasting", "Café hopping", "Wine-free sommelier skills", "Fishing", "Fly fishing", "Ice fishing", "Falconry experience",
+  // Competitive sport and games, combat and war
+  "Water polo", "Synchronised swimming", "Dragon boating", "Ice hockey", "Curling", "Biathlon", "Football", "Basketball", "Volleyball", "Beach volleyball", "Tennis", "Squash", "Padel", "Pickleball", "Handball", "Rugby", "Touch rugby", "American football", "Baseball", "Cricket", "Field hockey", "Lacrosse", "Ultimate frisbee", "Golf", "Bowling", "Darts", "Billiards", "Axe throwing", "Fencing", "Boxing", "Kickboxing", "Judo", "Karate", "Taekwondo", "Aikido", "Brazilian jiu-jitsu", "Krav maga", "Wrestling", "Capoeira", "Historical sword fighting", "Go-karting", "Triathlon", "Watching live sport", "Fantasy leagues", "Foosball", "Parkrun", "Board games", "Two-player board games", "Chess", "Go", "Backgammon", "Draughts", "Mahjong", "Dominoes", "Card games", "Bridge", "Rummy", "Solitaire variants", "Trading card games", "Tabletop role-playing", "Wargaming", "Murder mystery nights", "Pub quizzes", "Couch co-op video games", "Online multiplayer games", "Cosy video games", "Strategy video games", "Story-driven video games", "Racing games", "Retro gaming", "Virtual reality games", "Pinball and arcades", "Mobile game duels", "Speedrunning", "Laser tag", "Paintball", "Game development", "FPV drone racing", "Trading card collecting", "Historical re-enactment", "Pigeon racing", "Local politics", "Exploring by dice roll",
+  // Dance, stage, film, club music and fiction
+  "Barre", "Salsa dancing", "Bachata", "Tango", "Ballroom dancing", "Swing dancing", "Folk dancing", "Line dancing", "Square dancing", "Ballet for adults", "Contemporary dance", "Hip-hop dance", "Belly dancing", "Tap dancing", "Kitchen dancing", "Pole fitness", "Aerial silks", "Zumba", "Karaoke", "DJing", "Beatboxing", "Rapping", "Jazz nights", "Music festivals", "Acting classes", "Amateur theatre", "Improv comedy", "Stand-up comedy", "Magic tricks", "Ventriloquism", "Clowning and circus skills", "Fire spinning", "Cosplay", "Theatre going", "Film club at home", "Going to the cinema", "Classic film marathons", "Series binge-watching", "Anime watching", "Film score listening", "Voice acting", "Costume making", "Prop making", "Reading novels", "Reading comics and manga", "Manga drawing", "Fantasy and sci-fi reading", "Crime novels", "Novel writing", "Short story writing", "Screenwriting", "Fan fiction", "Theme parks", "Action figure collecting",
+  // Ornament and luxury
+  "Friendship bracelets", "Jewellery making", "Silversmithing", "Make-up artistry", "Nail art", "Perfume blending", "Perfume collecting", "Watch collecting", "Sneaker collecting",
+  // Practices with another spiritual background
+  "Mandala drawing", "Yoga", "Partner yoga", "Acro yoga", "Tai chi", "Qigong", "Feng shui", "Incense and scent", "Vision boards", "Pilgrimage routes", "Christmas market visits", "Holiday decorating", "Local festivals",
+  // Unsuitable for a general list
+  "Life drawing",
+]);
+
+export const HOBBIES = []; // everything, by position
 let cat = '';
 const add = (c, [name, code, hint]) => HOBBIES.push({
   id: HOBBIES.length, cat: c, name, hint,
@@ -892,3 +949,6 @@ for (const line of LATER.trim().split('\n').filter(Boolean)) {
   const [c, ...rest] = line.split('|');
   add(c, rest);
 }
+
+export const LIST = HOBBIES.filter(h => !RETIRED.has(h.name)); // what the app offers
+export const RETIRED_NAMES = RETIRED;

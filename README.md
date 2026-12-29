@@ -2,11 +2,11 @@
 
 Find the hobbies two people both want. Live at https://ionicabizau.github.io/same-here/
 
-1. One person takes a ten-question quiz, sorts cards, or goes through the full list of 807 hobbies, marking each *no*, *try* or *love*.
+1. One person takes a ten-question quiz, sorts cards, or goes through the full list of 658 hobbies, marking each *no*, *try* or *love*.
 2. They send a link, or hand over the device, and the other person does the same.
 3. The compare page shows what they share, what each could show the other, how keen each is by category, and where they differ.
 
-Or play **together**: enter the same number on two devices, answer the same 40 cards, and swap a 20-character code to compare.
+Or play **together**: enter the same number on two devices, answer the same 40 cards, and swap a 20-character code to compare. A longer *full code*, for pasting into a message, holds a name and every answer.
 
 ## How it works
 
@@ -18,6 +18,10 @@ It is a static site with no build step, no dependencies and no server. Answers a
 | `core.js` | Links, quiz scoring, card order and comparison |
 | `app.js` | The interface |
 | `art.js` | One picture per category |
+
+## What's on the list
+
+The list is vegetarian, alcohol-free and caffeine-free, and favours calm, useful and shared activities over competition and spectacle. Hobbies that don't fit are named in `RETIRED` in `hobbies.js`. They keep their position so old links still work, but the app never shows them.
 
 ## Meaningfulness
 

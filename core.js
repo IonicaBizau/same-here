@@ -1,5 +1,5 @@
 // Pure logic: no DOM, no storage. Tested in test/core.test.js.
-import { HOBBIES, CATEGORIES } from './hobbies.js';
+import { HOBBIES, LIST, CATEGORIES } from './hobbies.js';
 
 export const NO = 1, TRY = 2, LOVE = 3; // 0 = not answered
 
@@ -54,10 +54,10 @@ export const QUIZ = [
     ['Boots on, out into the hills', { c: 'adventure nature', p: 'o', e: 3 }],
     ['A slow breakfast, then a book', { c: 'calm words', p: 'i', e: 1 }],
     ['Something half-built on the table', { c: 'make craft tech', p: 'i' }],
-    ['A market, a café, a new street', { c: 'travel collect drink', p: 'o', e: 1 }]] },
+    ['A market, a village, a new street', { c: 'travel collect drink', p: 'o', e: 1 }]] },
   { q: 'What would you like to have at the end of a good day off?', o: [
     ['Something I made with my hands', { c: 'make craft art' }],
-    ['Tired legs', { c: 'sport move adventure', e: 3 }],
+    ['Tired legs', { c: 'move sport adventure', e: 3 }],
     ['A story to tell', { c: 'travel stage adventure' }],
     ['A clear head', { c: 'calm nature garden', e: 1 }]] },
   { q: 'Pick a room to be let loose in.', o: [
@@ -71,10 +71,10 @@ export const QUIZ = [
     ['A gentle walk is plenty', { c: 'nature travel', e: 1 }],
     ['I would rather sit down', { c: 'game words calm', e: 1 }]] },
   { q: 'A rainy evening at home. You reach for…', o: [
-    ['A board game or a puzzle', { c: 'game', p: 'i' }],
+    ['A puzzle or a quiet game', { c: 'game', p: 'i' }],
     ['An instrument or a playlist', { c: 'music', p: 'i' }],
     ['Yarn, paper or paint', { c: 'craft art', p: 'i' }],
-    ['A film or a series', { c: 'stage', p: 'i' }]] },
+    ['Photos, albums and stories', { c: 'stage', p: 'i' }]] },
   { q: 'What kind of company suits a hobby best?', o: [
     ['Just the two of us', { s: 'd' }],
     ['A whole group', { s: 'g', c: 'people sport' }],
@@ -88,7 +88,7 @@ export const QUIZ = [
     ['Speaking another language', { c: 'learn travel' }],
     ['Fixing what everyone else threw out', { c: 'tech make' }],
     ['Feeding twelve people without panic', { c: 'food people' }],
-    ['Performing in front of a crowd', { c: 'stage music' }]] },
+    ['Singing or playing for others', { c: 'stage music' }]] },
   { q: 'Pick somewhere to spend a holiday.', o: [
     ['By the sea or a lake', { c: 'water', p: 'o' }],
     ['In the snow', { c: 'winter', p: 'o' }],
@@ -156,7 +156,7 @@ export function makeScorer(person) {
  * That includes their noes: drawing only on yeses would inflate the match.
  */
 export function nextHobby(person, other, skipped = new Set(), rnd = Math.random) {
-  const open = HOBBIES.filter(h => !person.ans[h.id] && !skipped.has(h.id));
+  const open = LIST.filter(h => !person.ans[h.id] && !skipped.has(h.id));
   if (!open.length) return null;
   if (other && rnd() < 0.6) {
     const yes = open.filter(h => other.ans[h.id] >= TRY);
@@ -180,7 +180,7 @@ export function nextHobby(person, other, skipped = new Set(), rnd = Math.random)
 /* ---------- rounds: same cards on two devices, compared by a typed code ---------- */
 
 export const ROUND_SIZE = 40, MAX_ROUND = 999;
-const ROUND_POOL = 807; // frozen, so hobbies added later never change a round
+const ROUND_POOL = 845; // frozen, so hobbies added later never change a round
 
 /** The same 40 hobbies for two, in the same order, for everyone who enters this number. */
 export function roundCards(round) {
@@ -196,7 +196,7 @@ export function roundCards(round) {
     return a;
   };
   const by = {};
-  for (const h of shuffle(HOBBIES.slice(0, ROUND_POOL).filter(h => h.company === 'd'))) (by[h.cat] ||= []).push(h);
+  for (const h of shuffle(LIST.filter(h => h.id < ROUND_POOL && h.company === 'd'))) (by[h.cat] ||= []).push(h);
   const piles = shuffle(Object.values(by)), out = [];
   for (let i = 0; out.length < ROUND_SIZE; i++) out.push(piles[i % piles.length].pop());
   return out;
@@ -206,7 +206,7 @@ const DIGITS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // no I, L, O, U: easy to mis
 
 // Raise this whenever roundCards deals differently, so older codes are refused
 // instead of being read against the wrong cards.
-const DEAL = 1n;
+const DEAL = 2n;
 
 /** Round number, 40 answers and a check value in 20 characters. */
 export function roundCode(round, ans) {
@@ -234,10 +234,69 @@ export function readRoundCode(text) {
   return { round, ans };
 }
 
+/* ---------- full code: everything a person answered, to copy and paste ---------- */
+
+// Bits: 40 id, 7 name length, name bytes, 3 k, 12 count, then for each answer the
+// gap since the previous one (Rice code, parameter k) and 0 = no, 10 = try, 11 = love.
+// A 16-bit checksum follows. Few answers make a short code.
+const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz234567';
+const checksum = bytes => bytes.reduce((c, b) => {
+  c ^= b << 8;
+  for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xFFFF;
+  return c;
+}, 0xFFFF);
+
+export function fullCode(p) {
+  const bits = [], put = (v, n) => { while (n--) bits.push(v >> n & 1); };
+  for (const c of p.id) put(ID_CHARS.indexOf(c), 5);
+  const name = new TextEncoder().encode(p.name).slice(0, 127);
+  put(name.length, 7); name.forEach(b => put(b, 8));
+  const ids = LIST.filter(h => p.ans[h.id]).map(h => h.id).sort((a, b) => a - b);
+  const gaps = ids.map((id, i) => id - (i ? ids[i - 1] + 1 : 0));
+  const size = k => gaps.reduce((n, g) => n + (g >> k) + 1 + k, 0);
+  const k = [0, 1, 2, 3, 4, 5, 6, 7].reduce((a, b) => (size(b) < size(a) ? b : a));
+  put(k, 3); put(ids.length, 12);
+  ids.forEach((id, i) => {
+    for (let q = gaps[i] >> k; q; q--) bits.push(1);
+    bits.push(0); put(gaps[i] & (1 << k) - 1, k);
+    if (p.ans[id] === NO) bits.push(0); else { bits.push(1); bits.push(p.ans[id] === LOVE ? 1 : 0); }
+  });
+  while (bits.length % 8) bits.push(0);
+  const bytes = [];
+  for (let i = 0; i < bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  const sum = checksum(bytes);
+  return `SH1.${toB64([...bytes, sum >> 8, sum & 255])}`;
+}
+
+export const looksFull = text => /SH1\s*\./.test(text);
+
+/** Finds a full code anywhere in pasted text. Returns a person, or null. */
+export function readFullCode(text) {
+  try {
+    const all = fromB64(/SH1\.([\w-]+)/.exec(text.replace(/\s+(?=[\w-]*$)/g, ''))[1]);
+    const bytes = all.slice(0, -2);
+    if (checksum(bytes) !== (all.at(-2) << 8 | all.at(-1))) return null;
+    let at = 0;
+    const bit = () => { if (at >= bytes.length * 8) throw new Error('short'); return bytes[at >> 3] >> 7 - (at++ & 7) & 1; };
+    const get = n => { let v = 0; while (n--) v = v << 1 | bit(); return v; };
+    const id = Array.from({ length: 8 }, () => ID_CHARS[get(5)]).join('');
+    const name = cleanName(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from({ length: get(7) }, () => get(8))));
+    const k = get(3), n = get(12), ans = {};
+    for (let i = 0, pos = 0; i < n; i++) {
+      let q = 0; while (bit()) q++;
+      pos += (q << k) + get(k);
+      const v = bit() ? (bit() ? LOVE : TRY) : NO;
+      if (pos < HOBBIES.length) ans[pos] = v;
+      pos++;
+    }
+    return name ? { id, name, ans } : null;
+  } catch { return null; }
+}
+
 /* ---------- comparing ---------- */
 
-export const countAns = p => Object.keys(p.ans).length;
-export const countYes = p => Object.values(p.ans).filter(v => v >= TRY).length;
+export const countAns = p => LIST.filter(h => p.ans[h.id]).length;
+export const countYes = p => LIST.filter(h => p.ans[h.id] >= TRY).length;
 
 export function compare(a, b) {
   const r = {
@@ -247,7 +306,7 @@ export function compare(a, b) {
     rated: 0, cats: [],
   };
   const cats = {};
-  for (const h of HOBBIES) {
+  for (const h of LIST) {
     const x = a.ans[h.id] || 0, y = b.ans[h.id] || 0;
     if (!x && !y) continue;
     const c = cats[h.cat] ||= { cat: h.cat, a: 0, b: 0, an: 0, bn: 0, shared: 0 };
@@ -296,4 +355,4 @@ export function vennLayout(onlyA, both, onlyB, R = 100) {
   return { ra, rb, d: (lo + hi) / 2 };
 }
 
-export { HOBBIES, CATEGORIES };
+export { HOBBIES, LIST, CATEGORIES };

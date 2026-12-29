@@ -1,7 +1,7 @@
 import {
-  HOBBIES, CATEGORIES, QUIZ, NO, TRY, LOVE, encodePerson, parseHash, cleanName, tasteFrom,
+  HOBBIES, LIST, CATEGORIES, QUIZ, NO, TRY, LOVE, encodePerson, parseHash, cleanName, tasteFrom,
   topCategories, nextHobby, countAns, countYes, compare, vennLayout,
-  roundCards, roundCode, readRoundCode, ROUND_SIZE, MAX_ROUND,
+  roundCards, roundCode, readRoundCode, fullCode, readFullCode, looksFull, ROUND_SIZE, MAX_ROUND,
 } from './core.js';
 import { art } from './art.js';
 
@@ -108,12 +108,12 @@ function toast(msg, undo, ms = 5000) {
  * A popup. Resolves to true (or the typed text when `value` is given) on the
  * main button, and to null when it is cancelled, by button, Esc or backdrop.
  */
-function ask({ title, text = '', cat = 'people', ok, cancel = 'Cancel', danger = false, label = '', value = null, copy = false }) {
+function ask({ title, text = '', cat = 'people', ok, cancel = 'Cancel', danger = false, label = '', value = null, copy = false, max = 24 }) {
   return new Promise(resolve => {
     const d = document.createElement('dialog');
     d.setAttribute('aria-labelledby', 'ask-title');
     d.innerHTML = `<form>${pic(cat)}<h2 id="ask-title">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
-      ${value !== null ? `<label for="ask-in">${esc(label)}</label><input id="ask-in" autocomplete="off" ${copy ? 'readonly' : 'required maxlength="24"'} value="${esc(value)}">` : ''}
+      ${value !== null ? `<label for="ask-in">${esc(label)}</label><input id="ask-in" autocomplete="off" ${copy ? 'readonly' : `required maxlength="${max}"`} value="${esc(value)}">` : ''}
       <div class="acts">${cancel ? `<button type="button" class="btn">${esc(cancel)}</button>` : ''}<button class="btn main ${danger ? 'danger' : ''}">${esc(ok)}</button></div></form>`;
     const input = $('input', d);
     let result = null;
@@ -171,7 +171,7 @@ function landing() {
     ${from ? `<h1>${esc(from.name)} wants to know what you both enjoy</h1>
       <p class="lead">Answer some hobby cards, then see which ones you share. ${esc(from.name)}’s answers stay hidden until you compare.</p>`
     : `<h1>Find the hobbies you both want</h1>
-      <p class="lead">Go through ${HOBBIES.length} hobbies by quiz, by card or as a full list. Then someone else does the same, and you see where you meet.</p>`}
+      <p class="lead">Go through ${LIST.length} hobbies by quiz, by card or as a full list. Then someone else does the same, and you see where you meet.</p>`}
     <form data-form="start"><label for="name">Your first name</label>
       <div class="row"><input id="name" name="name" required maxlength="24" autocomplete="given-name"><button class="btn main">Start</button></div></form>
     <p class="soft small">No account. Your answers stay in this browser until you send a link.</p>
@@ -189,7 +189,7 @@ function home() {
   const next = !n ? ['#/quiz', 'Take the quiz'] : n < ENOUGH ? ['#/cards', 'Keep answering cards'] : null;
   app.innerHTML = `<section class="field"><div class="wrap home"><div class="stack">
       <h1>${n ? `${esc(p.name)}, you’ve said yes to ${plural(countYes(p), 'hobby', 'hobbies')}` : `Hi ${esc(p.name)}, let’s find your hobbies`}</h1>
-      <p>${n ? `${n} of ${HOBBIES.length} answered. ${n < ENOUGH ? `Around ${ENOUGH} makes a good comparison.` : 'That’s plenty to compare.'}`
+      <p>${n ? `${n} of ${LIST.length} answered. ${n < ENOUGH ? `Around ${ENOUGH} makes a good comparison.` : 'That’s plenty to compare.'}`
         : 'The quiz takes about a minute and puts likely favourites at the top of your cards.'}</p>
       <div class="row">${next ? `<a class="btn main" href="${next[0]}">${next[1]}</a>` : ''}
       ${o && n ? `<a class="btn ${next ? '' : 'main'}" href="#/compare">Compare with ${esc(o.name)}</a>` : ''}
@@ -198,13 +198,16 @@ function home() {
   <div class="wrap"><div class="ways">
     <a class="way" href="#/quiz">${pic('learn')}<div><h3>Quiz</h3><p class="small">${p.taste ? 'Done. Take it again any time.' : 'Ten questions to find a direction'}</p></div></a>
     <a class="way" href="#/cards">${pic('game')}<div><h3>Cards</h3><p class="small">One hobby at a time</p></div></a>
-    <a class="way" href="#/list">${pic('words')}<div><h3>Full list</h3><p class="small">All ${HOBBIES.length}, with search and filters</p></div></a>
+    <a class="way" href="#/list">${pic('words')}<div><h3>Full list</h3><p class="small">All ${LIST.length}, with search and filters</p></div></a>
     <a class="way" href="#/together">${pic('people')}<div><h3>Together</h3><p class="small">Same ${ROUND_SIZE} cards on two devices, then swap codes</p></div></a>
   </div></div>
   <section class="wrap section stack"><h2>Who are you comparing with?</h2>
     ${n ? '<p>The invitation link contains your answers, so send it only to the person it’s for.</p>' : '<p>Answer a few hobbies first, then invite someone.</p>'}
     <div class="row">${n ? '<button class="btn" data-act="invite">Send an invitation</button>' : ''}
+      ${n ? '<button class="btn" data-act="copyfull">Copy my full code</button>' : ''}
+      <button class="btn" data-act="entercode">Enter their code</button>
       <button class="btn" data-act="handover">Hand over this device</button></div>
+    ${n ? '<p class="soft small">The link and the full code both hold every answer you’ve given. Use whichever is easier to send.</p>' : ''}
     <ul class="people">${[p, ...others()].map(x => `<li><span class="who"><span class="dot ${x.side}"></span><b>${esc(x.name)}</b>
       ${x.id === p.id ? '(answering now)' : ''} <span class="soft small">${plural(countAns(x), 'answer')}</span></span>
       ${x.id !== p.id ? `<button class="link" data-act="with" data-id="${x.id}">Compare</button>` : '<button class="link" data-act="rename">Rename</button>'}
@@ -262,7 +265,7 @@ function deckPage() {
   if (!deck.card && round) return roundDone();
   if (!deck.card && deck.skipped.size) { deck.skipped.clear(); deck.card = nextHobby(me(), pair()); }
   if (!deck.card) {
-    app.innerHTML = `<section class="deck"><div class="stack"><h1>You’ve answered all ${HOBBIES.length}</h1>
+    app.innerHTML = `<section class="deck"><div class="stack"><h1>You’ve answered all ${LIST.length}</h1>
       <p>That may be a record.</p><a class="btn main" href="#/compare">Compare</a></div></section>`;
     return;
   }
@@ -328,17 +331,31 @@ function roundDone() {
   const known = pair() && !pair().local ? pair().name : '';
   app.innerHTML = `<section class="deck"><div class="quiz done stack">
     <h1>Done. Now swap codes</h1>
-    <p>This is your code for round ${me().round}. Read it out or send it, then enter theirs below.</p>
+    <p>This is your code for round ${me().round}. It’s short enough to read out and holds these ${ROUND_SIZE} answers.</p>
     <p class="code" id="mycode">${roundCode(me().round, me().ans)}</p>
-    <button class="btn" data-act="copycode">Copy my code</button>
+    <div class="row"><button class="btn" data-act="copycode">Copy this code</button><button class="btn" data-act="copyfull">Copy full code</button></div>
+    <p class="small">The full code is longer, for pasting into a message. It holds all ${plural(countAns(me()), 'answer')} you’ve given, so you can compare everything.</p>
     <form data-form="code" class="stack">
-      <label for="who">Their first name</label><input id="who" name="who" required maxlength="24" autocomplete="off" value="${esc(known)}">
-      <label for="code">Their code</label><input id="code" name="code" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+      <label for="who">Their first name (a full code already has it)</label><input id="who" name="who" maxlength="24" autocomplete="off" value="${esc(known)}">
+      <label for="code">Their code, short or full</label><input id="code" name="code" required maxlength="2000" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
       <p id="codeerr" role="alert"></p><button class="btn main">See our match</button></form>
     <button class="link" data-act="newround">Play another round</button></div></section>`;
 }
+/** Save the person from a full code and compare. Returns an error message, or nothing. */
+function useFullCode(text) {
+  const p = readFullCode(text);
+  if (!p) return 'That full code is incomplete. Copy all of it and paste it again.';
+  if (state.people[p.id]?.local) return 'That’s your own code. Enter the one from the other device.';
+  // A full code replaces what an earlier round code told us about the same person.
+  for (const x of others()) if (x.byCode && x.name.toLowerCase() === p.name.toLowerCase()) delete state.people[x.id];
+  state.people[p.id] = { ...p, side: me().side === 'a' ? 'b' : 'a', local: false };
+  state.pair = p.id; picked = null; save(); go('#/compare');
+}
 function checkCode(name, text) {
-  const got = readRoundCode(text), fail = m => { $('#codeerr').textContent = m; $('#code').focus(); };
+  const fail = m => { $('#codeerr').textContent = m; $('#code').focus(); };
+  if (looksFull(text)) { const problem = useFullCode(text); return problem && fail(problem); }
+  const got = readRoundCode(text);
+  if (got && !name) return fail('Enter their first name too. A short code doesn’t include it.');
   if (!got) return fail('That code doesn’t look right. Check it for a typing mistake.');
   if (got.round !== me().round) return fail(`That code is from round ${got.round}, but you played round ${me().round}. You both need the same number.`);
   if (roundCode(got.round, got.ans) === roundCode(me().round, me().ans)) return fail('That’s your own code. Enter the one shown on the other device.');
@@ -372,40 +389,50 @@ function dragCard(card) {
 
 /* ---------- full list ---------- */
 
-const f = { q: '', cat: '', place: '', cost: '', meaning: '', company: '', status: '' };
+const f = { q: '', cat: '', place: '', cost: '', meaning: '', company: '', status: '', vs: 'any' };
+const versus = (x, y) => ({ any: x || y, both: x && y, same: x && x === y, diff: x && y && x !== y, one: !x !== !y, none: !x && !y })[f.vs] ?? true;
 const plainText = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 function listPage() {
   const sel = (k, label, opts) => `<select id="f-${k}" data-filter="${k}" aria-label="${label}">${opts.map(([v, t]) =>
     `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
-  app.innerHTML = `<div class="filters"><div class="wrap">
-    <input id="f-q" data-filter="q" type="search" placeholder="Search ${HOBBIES.length} hobbies" aria-label="Search hobbies" value="${esc(f.q)}">
+  const both = route() === 'both' ? duo() : null;
+  if (route() === 'both' && !both) return comparePage();
+  app.innerHTML = `${both ? `<section class="wrap section stack" style="padding-bottom:20px"><h1>${esc(both[0].name)} and ${esc(both[1].name)}, side by side</h1>
+    <p>${pair()?.byCode && !guest ? `This only covers the round you played, because short codes hold ${ROUND_SIZE} answers. To compare everything, ask ${esc(pair().name)} for their full code.` : 'Every hobby with both answers next to each other.'}</p>
+    <div class="row"><a class="btn" href="#/compare">Back to the results</a>${pair()?.byCode && !guest ? '<button class="btn" data-act="entercode">Enter their full code</button>' : ''}</div></section>` : ''}<div class="filters"><div class="wrap">
+    <input id="f-q" data-filter="q" type="search" placeholder="Search ${LIST.length} hobbies" aria-label="Search hobbies" value="${esc(f.q)}">
     ${sel('cat', 'Category', [['', 'All categories'], ...Object.entries(CATEGORIES)])}
     ${sel('place', 'Where', [['', 'Anywhere'], ['i', 'Indoors'], ['o', 'Outdoors']])}
     ${sel('cost', 'Cost', [['', 'Any cost'], ['1', 'Cheap or free'], ['2', 'Up to some spending']])}
     ${sel('meaning', 'Meaningfulness', [['', 'Any meaning'], ['3', 'Meaningful'], ['2', 'Enriching'], ['1', 'Light fun']])}
     ${sel('company', 'Company', [['', 'Any company'], ...Object.entries(COMPANY)])}
-    ${sel('status', 'Your answers', [['', 'All answers'], ['open', 'Not answered'], ['yes', 'Try or love'], ['love', 'Love'], ['no', 'Not for me']])}
+    ${both ? sel('vs', 'Compare answers', [['any', 'Either answered'], ['both', 'Both answered'], ['same', 'Same answer'], ['diff', 'Different answers'], ['one', 'Only one did'], ['none', 'Neither did'], ['all', 'Everything']])
+      : sel('status', 'Your answers', [['', 'All answers'], ['open', 'Not answered'], ['yes', 'Try or love'], ['love', 'Love'], ['no', 'Not for me']])}
   </div></div><div class="wrap" id="rows" style="padding-bottom:70px"></div>`;
   rows();
 }
 function visible() {
-  const ans = me().ans, q = plainText(f.q.trim());
-  return HOBBIES.filter(h => {
+  const both = route() === 'both' ? duo() : null, ans = both ? {} : me().ans, q = plainText(f.q.trim());
+  return LIST.filter(h => {
     const v = ans[h.id] || 0;
     return (!f.cat || h.cat === f.cat) && (!f.place || h.place === f.place || h.place === 'b')
       && (!f.cost || h.cost <= +f.cost) && (!f.meaning || h.meaning === +f.meaning) && (!f.company || h.company === f.company)
-      && (!f.status || { open: !v, yes: v >= TRY, love: v === LOVE, no: v === NO }[f.status])
+      && (!both || versus(both[0].ans[h.id] || 0, both[1].ans[h.id] || 0))
+      && (both || !f.status || { open: !v, yes: v >= TRY, love: v === LOVE, no: v === NO }[f.status])
       && (!q || plainText(`${h.name} ${h.hint} ${CATEGORIES[h.cat]}`).includes(q));
   });
 }
+// One person's answer in the side-by-side list. Your own stays editable.
+const side = (p, h) => `<div class="vs"><span class="soft small"><span class="dot ${p === (duo()[0]) ? '' : 'b'}"></span>${esc(p.name)}</span>${
+  !guest && p.id === state.me ? seg(h, p.ans[h.id]) : `<span class="pill v${p.ans[h.id] || 0}">${['No answer', 'No', 'Try', 'Love'][p.ans[h.id] || 0]}</span>`}</div>`;
 function rows() {
-  const by = {};
+  const by = {}, both = route() === 'both' ? duo() : null;
   for (const h of visible()) (by[h.cat] ||= []).push(h);
   for (const hs of Object.values(by)) hs.sort((p, q) => 'dgs'.indexOf(p.company) - 'dgs'.indexOf(q.company));
   $('#rows').innerHTML = (f.meaning ? `<p class="soft" style="padding-top:22px">${MEANS[f.meaning]} It’s only a starting opinion, and you may see it differently.</p>` : '') + (Object.entries(by).map(([c, hs]) => `<section class="${hs.length > 12 ? 'browseCat' : ''}">
     <div class="catHead">${pic(c)}<h2>${CATEGORIES[c]}</h2>
-    ${hs.some(h => !me().ans[h.id]) ? `<button class="link small" data-act="rest" data-cat="${c}">Mark the rest “no”</button>` : ''}</div>
-    <ul class="list">${hs.map(h => `<li><div class="txt"><b>${esc(h.name)}</b><br><span class="soft small">${esc(h.hint)}</span></div>${seg(h, me().ans[h.id])}</li>`).join('')}</ul></section>`).join('')
+    ${!both && hs.some(h => !me().ans[h.id]) ? `<button class="link small" data-act="rest" data-cat="${c}">Mark the rest “no”</button>` : ''}</div>
+    <ul class="list ${both ? 'both' : ''}">${hs.map(h => `<li><div class="txt"><b>${esc(h.name)}</b><br><span class="soft small">${esc(h.hint)}</span></div>${both ? both.map(p => side(p, h)).join('') : seg(h, me().ans[h.id])}</li>`).join('')}</ul></section>`).join('')
     || '<div class="empty stack" style="margin-top:30px"><h3>No hobbies match</h3><button class="btn" data-act="clear">Clear search and filters</button></div>');
 }
 
@@ -432,6 +459,12 @@ function venn(a, b, r) {
     ${label(A, ax - ra, S ? bx - rb : ax + ra)}${S ? label(S, L, R) : ''}${label(B, S ? ax + ra : bx - rb, bx + rb)}</svg>`;
 }
 
+/** The two people being compared, inviter first, or null. */
+function duo() {
+  if (guest) return guest;
+  if (!me() || !pair()) return null;
+  return me().side === 'b' && pair().side === 'a' ? [pair(), me()] : [me(), pair()];
+}
 function comparePage() {
   let a, b;
   if (guest) [a, b] = guest;
@@ -443,14 +476,13 @@ function comparePage() {
       <button class="btn" data-act="handover">Hand over this device</button></div></section>`;
     return;
   } else {
-    [a, b] = [me(), pair()];
-    if (a.side === 'b' && b.side === 'a') [a, b] = [b, a];
+    [a, b] = duo();
   }
   const r = compare(a, b), S = r.shared.length, A = esc(a.name), B = esc(b.name);
   if (!guest && !r.rated) {
     app.innerHTML = `<section class="wrap section stack"><h1>You haven’t answered the same hobbies yet</h1>
       <p>Your cards include many of ${esc(pair().name)}’s picks, so a few minutes there will do it.</p>
-      <a class="btn main" href="#/cards">Answer cards</a></section>`;
+      <div class="row"><a class="btn main" href="#/cards">Answer cards</a><a class="btn" href="#/both">Compare the full list</a></div></section>`;
     return;
   }
   const deep = r.shared.filter(h => h.meaning === 3).length;
@@ -474,7 +506,7 @@ function comparePage() {
     <div class="row">${guest
       ? `<button class="btn" data-act="claim" data-i="0">I’m ${A}</button><button class="btn" data-act="claim" data-i="1">I’m ${B}</button><a class="btn" href="#/" data-act="leave">Start my own</a>`
       : pair().byCode ? '<button class="btn main" data-act="newround">Play another round</button>'
-      : `<button class="btn main" data-act="sendresult">Send these results to ${esc(pair().name)}</button><a class="btn" href="#/cards">Answer more cards</a>`}</div>
+      : `<button class="btn main" data-act="sendresult">Send these results to ${esc(pair().name)}</button><a class="btn" href="#/cards">Answer more cards</a>`}<a class="btn" href="#/both">Compare the full list</a></div>
     ${guest ? '<p class="soft small">Say who you are to save these answers on this device and keep adding to them.</p>' : ''}
   </div><div class="stack" style="justify-items:stretch">${venn(a, b, r)}
     <div class="trio"><span><span class="dot"></span>Only ${A}: ${r.onlyA.length}</span>
@@ -569,6 +601,18 @@ const ACT = {
   skip: () => answer(0),
   undo,
   newround() { me().round = null; save(); go('#/together'); },
+  async copyfull() {
+    const code = fullCode(me());
+    try { await navigator.clipboard.writeText(code); toast(`Full code copied, with ${plural(countAns(me()), 'answer')}`); } catch { copyByHand('Copy your full code', code); }
+  },
+  async entercode() {
+    const text = await ask({ title: 'Enter their code', text: 'Paste the full code they sent you. You’ll see your results straight away.', label: 'Their full code', value: '', max: 2000, ok: 'Compare' });
+    if (!text) return;
+    const problem = looksFull(text) ? useFullCode(text)
+      : readRoundCode(text) ? 'That’s a short round code. Enter it at the end of your own Together round.'
+      : 'That doesn’t look like a code from Same Here.';
+    if (problem) toast(problem, null, 8000);
+  },
   async copycode() {
     const code = $('#mycode').textContent;
     try { await navigator.clipboard.writeText(code); toast('Code copied'); } catch { copyByHand('Copy your code', code); }
@@ -589,7 +633,7 @@ const ACT = {
       ids.forEach(id => delete me().ans[id]); save(); if (route() === 'list') rows();
     }, 8000);
   },
-  clear() { for (const k in f) f[k] = ''; listPage(); },
+  clear() { for (const k in f) f[k] = ''; f.vs = 'any'; listPage(); },
   place(d) { show.place = d.v; comparePage(); },
   two() { show.two = !show.two; comparePage(); },
   deep() { show.deep = !show.deep; comparePage(); },
@@ -619,7 +663,7 @@ addEventListener('submit', e => {
   e.preventDefault();
   const data = new FormData(e.target), form = e.target.dataset.form;
   if (form === 'round') { me().round = +data.get('round'); save(); return render(); }
-  if (form === 'code') { const who = cleanName(data.get('who')); if (who) checkCode(who, data.get('code')); return; }
+  if (form === 'code') { checkCode(cleanName(data.get('who')), data.get('code')); return; }
   const name = cleanName(data.get('name'));
   if (!name) return;
   const p = addPerson(name, pair() ? 'b' : 'a');
@@ -631,7 +675,7 @@ addEventListener('input', e => {
   const k = e.target.dataset?.filter;
   if (!k) return;
   f[k] = e.target.value;
-  clearTimeout(typing); typing = setTimeout(() => route() === 'list' && rows(), k === 'q' ? 120 : 0);
+  clearTimeout(typing); typing = setTimeout(() => ['list', 'both'].includes(route()) && rows(), k === 'q' ? 120 : 0);
 });
 addEventListener('keydown', e => {
   if (!onCards() || !$('.card') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -643,7 +687,7 @@ addEventListener('keydown', e => {
 
 /* ---------- routing ---------- */
 
-const PAGES = { '': home, quiz: quizPage, cards: deckPage, list: listPage, together: togetherPage, compare: comparePage };
+const PAGES = { '': home, quiz: quizPage, cards: deckPage, list: listPage, both: listPage, together: togetherPage, compare: comparePage };
 const route = () => location.hash.replace(/^#\/?/, '');
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 function render() {
@@ -651,10 +695,11 @@ function render() {
   if (link) history.replaceState(null, '', openLink(link)); // keep answers out of the address bar
   let r = route();
   if (!(r in PAGES)) r = '';
-  if (r !== 'compare') guest = null;
-  if (!me() && !(r === 'compare' && guest)) r = '';
+  const pairPage = r === 'compare' || r === 'both';
+  if (!pairPage) guest = null;
+  if (!me() && !(pairPage && guest)) r = '';
   if (r !== 'quiz' && quiz?.at >= QUIZ.length) quiz = null;
-  header(r);
+  header(r === 'both' ? 'compare' : r);
   PAGES[r]();
 }
 addEventListener('hashchange', () => { $('#toast').textContent = ''; render(); scrollTo(0, 0); app.focus({ preventScroll: true }); });
@@ -662,6 +707,6 @@ addEventListener('hashchange', () => { $('#toast').textContent = ''; render(); s
 addEventListener('storage', e => {
   if (e.key !== KEY || !e.newValue) return;
   state = JSON.parse(e.newValue);
-  if (['', 'compare'].includes(route())) render();
+  if (['', 'compare', 'both'].includes(route())) render();
 });
 render();

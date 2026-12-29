@@ -17,7 +17,7 @@ export const ART = {
   music: '<path class="k" d="M36 20 80 10v12L36 32z"/><path class="l" d="M37 24v50M79 14v50"/><ellipse class="v" cx="27" cy="76" rx="14" ry="11"/><ellipse class="w" cx="69" cy="66" rx="14" ry="11"/>',
   stage: '<path class="k" d="M10 32h20l7-12h26l7 12h20v50H10z"/><circle class="w" cx="50" cy="56" r="20"/><circle class="v" cx="50" cy="56" r="12"/><circle class="w" cx="80" cy="41" r="4"/>',
   words: '<path class="w" d="M50 28Q32 16 8 22v56q24-6 42 6z"/><path class="v" d="M50 28q18-12 42-6v56q-24-6-42 6z"/><path class="l" d="M18 36q12-2 22 3M18 50q12-2 22 3M50 28v56"/>',
-  game: '<path class="w" d="m50 8 38 20-38 20-38-20z"/><path class="v" d="M12 28l38 20v44L12 72z"/><path class="k" d="M88 28 50 48v44l38-20z"/><ellipse class="k" cx="50" cy="28" rx="7" ry="4"/><circle class="w" cx="24" cy="48" r="4.5"/><circle class="w" cx="38" cy="72" r="4.5"/><circle class="w" cx="69" cy="60" r="4.5"/>',
+  game: '<path class="w" d="M10 14h34q-7 16 6 16t6-16h34v34q-16-7-16 6t16 6v30H10z"/><path class="v" d="M10 14h34q-7 16 6 16v20q-14-6-14 5t14 5v30H10z"/><path class="l" d="M50 30v20q-14-6-14 5t14 5v30"/>',
   tech: '<path class="l" d="M36 8v84M50 8v84M64 8v84M8 36h84M8 50h84M8 64h84"/><rect class="k" x="20" y="20" width="60" height="60" rx="8"/><rect class="v" x="34" y="34" width="32" height="32" rx="4"/>',
   collect: '<path class="w" d="M8 36 50 10l42 26z"/><path class="v" d="M16 42h12v32H16zM44 42h12v32H44zM72 42h12v32H72z"/><path class="k" d="M8 78h84v12H8zM8 34h84v8H8z"/>',
   learn: '<path class="v" d="M26 46v24q24 16 48 0V46z"/><path class="k" d="M50 18 4 40l46 22 46-22z"/><path class="l" d="M88 42v28"/><circle class="w" cx="88" cy="74" r="6"/>',

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as C from '../core.js';
-const { HOBBIES, CATEGORIES, NO, TRY, LOVE } = C;
+import { RETIRED_NAMES } from '../hobbies.js';
+const { HOBBIES, LIST, CATEGORIES, NO, TRY, LOVE } = C;
 const P = (id, name, ans = {}) => ({ id, name, ans });
 
 test('hobby list is well formed and unique', () => {
@@ -16,10 +17,10 @@ test('hobby list is well formed and unique', () => {
   }
 });
 
-test('first 807 positions never change, or old links break', () => {
+test('first 845 positions never change, or old links break', () => {
   // Fixing a typo in a name is fine: update the hash. Reordering is not.
-  const sum = createHash('sha1').update(HOBBIES.slice(0, 807).map(h => h.name).join('|')).digest('hex');
-  assert.equal(sum, '40e28575c97e574f956bae82270d72bf76b7562d');
+  const sum = createHash('sha1').update(HOBBIES.slice(0, 845).map(h => h.name).join('|')).digest('hex');
+  assert.equal(sum, 'cde3f39b474a69a078d99b49567e7cae95385c22');
 });
 
 test('a full set of answers survives a link, with accents in the name', () => {
@@ -29,7 +30,7 @@ test('a full set of answers survives a link, with accents in the name', () => {
   const s = C.encodePerson(p);
   assert.deepEqual(C.decodePerson(s), p);
   assert.match(s, /^[\w.-]+$/);
-  assert.ok(s.length < 330);
+  assert.ok(s.length < 345);
 });
 
 test('broken links are reported, not thrown', () => {
@@ -42,8 +43,8 @@ test('broken links are reported, not thrown', () => {
 });
 
 test('compare sorts every combination into the right pile', () => {
-  const a = P('a', 'A', { 0: LOVE, 1: LOVE, 2: TRY, 3: TRY, 4: LOVE, 5: NO, 6: NO, 7: LOVE });
-  const b = P('b', 'B', { 0: LOVE, 1: TRY, 2: LOVE, 3: TRY, 4: NO, 5: TRY, 6: NO, 8: TRY, 9: NO });
+  const a = P('a', 'A', { 0: LOVE, 1: LOVE, 2: TRY, 3: TRY, 4: LOVE, 5: NO, 10: NO, 7: LOVE });
+  const b = P('b', 'B', { 0: LOVE, 1: TRY, 2: LOVE, 3: TRY, 4: NO, 5: TRY, 10: NO, 8: TRY, 9: NO });
   const r = C.compare(a, b), ids = k => r[k].map(h => h.id);
   assert.deepEqual([ids('bothLove'), ids('aLeads'), ids('bLeads'), ids('bothTry')], [[0], [1], [2], [3]]);
   assert.deepEqual([ids('onlyA'), ids('onlyB'), ids('clash')], [[4], [5], [4]]);
@@ -96,18 +97,18 @@ test('quiz answers steer the deck', () => {
 });
 
 test('deck also shows what the partner turned down, so the match is not inflated', () => {
-  const other = P('b', 'B'); for (let i = 0; i < 200; i++) other.ans[i * 4] = i % 2 ? TRY : NO;
+  const other = P('b', 'B'); for (let i = 0; i < 200; i++) other.ans[LIST[i * 3].id] = i % 2 ? TRY : NO;
   const me = P('a', 'A'); let yes = 0, no = 0;
   for (let i = 0; i < 150; i++) { const h = C.nextHobby(me, other); me.ans[h.id] = TRY; if (other.ans[h.id] === NO) no++; else if (other.ans[h.id]) yes++; }
   assert.ok(no >= 15 && yes > no, `${yes} yes, ${no} no`);
 });
 
 test('deck leans on the partner’s yes pile and ends cleanly', () => {
-  const other = P('b', 'B'); for (let i = 0; i < 40; i++) other.ans[i * 20] = i % 2 ? LOVE : TRY;
+  const other = P('b', 'B'); for (let i = 0; i < 40; i++) other.ans[LIST[i * 14].id] = i % 2 ? LOVE : TRY;
   const me = P('a', 'A'); let hits = 0;
   for (let i = 0; i < 60; i++) { const h = C.nextHobby(me, other); me.ans[h.id] = NO; if (other.ans[h.id]) hits++; }
   assert.ok(hits >= 15, String(hits));
-  HOBBIES.forEach(h => { me.ans[h.id] = NO; });
+  LIST.forEach(h => { me.ans[h.id] = NO; });
   assert.equal(C.nextHobby(me, other), null);
 });
 
@@ -141,7 +142,45 @@ test('hobbies for two come first, in the deck and in the shared list', () => {
     for (let i = 0; i < 100; i++) { const h = C.nextHobby(me, null, skipped); skipped.add(h.id); n[h.company]++; }
     assert.ok(n.d >= 70 && n.s <= 12, JSON.stringify(n));
   }
-  const all = {}; HOBBIES.forEach(h => { all[h.id] = TRY; });
+  const all = {}; LIST.forEach(h => { all[h.id] = TRY; });
   const order = C.compare(P('a', 'A', all), P('b', 'B', all)).bothTry.map(h => h.company === 'd');
   assert.equal(order.indexOf(false), order.lastIndexOf(true) + 1);
+});
+
+test('retired hobbies never appear, even when an old link answers them', () => {
+  assert.ok(LIST.length > 550);
+  const gone = HOBBIES.filter(h => !LIST.includes(h));
+  assert.equal(gone.length, RETIRED_NAMES.size);
+  const all = {}; HOBBIES.forEach(h => { all[h.id] = LOVE; });
+  const a = P('a', 'A', all), r = C.compare(a, P('b', 'B', all));
+  assert.equal(r.shared.length, LIST.length);
+  assert.equal(C.countAns(a), LIST.length);
+  for (let n = 1; n <= 200; n++) assert.ok(C.roundCards(n).every(h => LIST.includes(h)));
+});
+
+test('what is offered mentions no meat, alcohol, coffee or black tea', () => {
+  const bad = /\b(meat(?!-free)|fish(ing)?|steak(?!s)|bacon|chicken(?! keeping)|beef|wine|beer|cocktail|whisky|coffee|tea|teas|latte|barbecue|poker|casino)\b/i;
+  assert.deepEqual(LIST.filter(h => h.name !== 'Magnet fishing' && bad.test(h.name + ' ' + h.hint)).map(h => `${h.name}: ${h.hint}`), []);
+});
+
+test('a full code holds the name and every answer, and shrinks when there are few', () => {
+  const id = 'abcdwxyz', make = step => { const a = {}; LIST.forEach((h, i) => { if (i % step === 0) a[h.id] = 1 + i * 7 % 3; }); return a; };
+  const sizes = [1, 3, 15, 600].map(step => {
+    const p = P(id, 'Zoë Ștefan 🎈', make(step)), code = C.fullCode(p);
+    assert.deepEqual(C.readFullCode(code), p);
+    assert.deepEqual(C.readFullCode(`Here is mine: ${code}\n`), p);
+    return code.length;
+  });
+  assert.ok(sizes[0] < 380 && sizes[2] < 110, String(sizes));
+  assert.deepEqual(C.readFullCode(C.fullCode(P(id, 'A'))), P(id, 'A'));
+});
+
+test('damaged full codes are refused', () => {
+  const ans = {}; LIST.slice(0, 90).forEach(h => { ans[h.id] = TRY; });
+  const code = C.fullCode(P('abcdwxyz', 'Ana', ans));
+  for (let i = 4; i < code.length - 1; i++) {
+    assert.equal(C.readFullCode(code.slice(0, i) + (code[i] === 'A' ? 'B' : 'A') + code.slice(i + 1)), null, String(i));
+    assert.equal(C.readFullCode(code.slice(0, i)), null);
+  }
+  for (const bad of ['', 'SH1.', 'hello', 'SH1.!!!']) assert.equal(C.readFullCode(bad), null);
 });
