@@ -75,7 +75,7 @@ label{font-weight:600}
 .field{background:var(--me);color:var(--k);padding-block:clamp(26px,4vw,52px) clamp(30px,4.5vw,60px)}
 .big{font:800 clamp(64px,11vw,120px)/.9 Gabarito,sans-serif}
 .home{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 56px;align-items:end}
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-block:32px 12px}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:32px 12px}
 .way{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center;padding:18px;border-radius:20px;background:var(--panel);text-decoration:none}
 .way:hover{background:var(--line)}
 .way .pic{background:var(--me);border-radius:16px;padding:10px}
@@ -115,6 +115,15 @@ label{font-weight:600}
 @media(hover:hover){.options button:hover{box-shadow:inset 0 0 0 3px var(--k)}}
 .rank{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:var(--k);font:800 19px/1 Gabarito,sans-serif}
 .quiz>.between{min-height:50px}
+
+.deck form{width:100%;max-width:440px;gap:8px}
+.deck input{background:#fff;color:var(--k);border-color:var(--k);width:100%}
+.deck form .row{width:100%;flex-wrap:nowrap}
+.deck .btn:not(.main){border-color:var(--k);color:var(--k)}
+.deck .btn:not(.main):hover{background:#2b123014}
+#code{font-weight:700;text-transform:uppercase}#code::placeholder{font-weight:400}
+#codeerr:empty{display:none}#codeerr{font-weight:700}
+.code{background:var(--k);color:#fff;border-radius:18px;padding:16px 20px;font:700 clamp(20px,5.6vw,34px)/1.3 ui-monospace,Menlo,Consolas,monospace;max-width:none;width:100%;text-align:center;user-select:all;-webkit-user-select:all}
 
 /* browse */
 .filters{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
@@ -166,6 +175,21 @@ label{font-weight:600}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 details summary{cursor:pointer;font-weight:600;padding-block:10px}
 .empty{max-width:none;padding:22px;background:var(--panel);border-radius:18px;width:100%}
+
+/* popups */
+dialog{border:0;padding:0;border-radius:28px;background:var(--bg);color:var(--ink);width:min(420px,calc(100vw - 36px));max-height:calc(100dvh - 36px);overflow:auto;box-shadow:0 24px 70px #2b123066}
+dialog::backdrop{background:#2b1230a6}
+dialog form{display:grid;gap:10px;padding:0 26px 26px;justify-items:center;text-align:center}
+dialog .pic{justify-self:stretch;margin:0 -26px 10px;padding:22px;background:var(--me);display:grid;place-items:center}
+dialog .pic .art{width:96px;height:96px}
+dialog h2{font-size:28px;overflow-wrap:anywhere}
+dialog label{justify-self:start;margin-top:6px}
+dialog input{width:100%}
+dialog .acts{display:flex;gap:10px;width:100%;margin-top:12px}
+dialog .acts .btn{flex:1}
+dialog .btn.danger{background:#c4203a;border-color:#c4203a;color:#fff}
+dialog .btn.danger:hover{background:#a5162d;border-color:#a5162d}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:pop .2s ease-out}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}}
 
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:calc(100vw - 32px);width:max-content}
 #toast:not(:empty){background:var(--k);color:#fff;border:2px solid #fff;border-radius:16px;padding:8px 18px;display:flex;gap:16px;align-items:center;min-height:48px}

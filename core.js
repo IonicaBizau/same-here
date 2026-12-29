@@ -169,6 +169,59 @@ export function nextHobby(person, other, skipped = new Set(), rnd = Math.random)
   return best;
 }
 
+/* ---------- rounds: same cards on two devices, compared by a typed code ---------- */
+
+export const ROUND_SIZE = 40, MAX_ROUND = 999;
+const ROUND_POOL = 807; // frozen, so hobbies added later never change a round
+
+/** The same 40 hobbies, in the same order, for everyone who enters this number. */
+export function roundCards(round) {
+  let s = round * 2654435761 >>> 0;
+  const rnd = () => { // mulberry32
+    s = s + 0x6D2B79F5 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const by = {};
+  for (const h of shuffle(HOBBIES.slice(0, ROUND_POOL))) (by[h.cat] ||= []).push(h);
+  const piles = shuffle(Object.values(by)), out = [];
+  for (let i = 0; out.length < ROUND_SIZE; i++) out.push(piles[i % piles.length].pop());
+  return out;
+}
+
+const DIGITS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // no I, L, O, U: easy to misread
+
+/** Round number, 40 answers and a check value in 20 characters. */
+export function roundCode(round, ans) {
+  let n = BigInt(round);
+  for (const h of roundCards(round)) n = n * 4n + BigInt(ans[h.id] || 0);
+  n = n * 1024n + n % 1021n;
+  let s = '';
+  for (let i = 0; i < 20; i++) { s = DIGITS[Number(n % 32n)] + s; n /= 32n; }
+  return s.match(/.{4}/g).join('-');
+}
+
+/** Returns { round, ans }, or null when the code was mistyped. */
+export function readRoundCode(text) {
+  const s = text.toUpperCase().replace(/[\s\-–—]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  if (s.length !== 20 || [...s].some(c => !DIGITS.includes(c))) return null;
+  let n = [...s].reduce((x, c) => x * 32n + BigInt(DIGITS.indexOf(c)), 0n);
+  const check = n % 1024n; n /= 1024n;
+  if (n % 1021n !== check) return null;
+  const vals = [];
+  for (let i = 0; i < ROUND_SIZE; i++) { vals.unshift(Number(n % 4n)); n /= 4n; }
+  const round = Number(n);
+  if (round < 1 || round > MAX_ROUND) return null;
+  const ans = {};
+  roundCards(round).forEach((h, i) => { if (vals[i]) ans[h.id] = vals[i]; });
+  return { round, ans };
+}
+
 /* ---------- comparing ---------- */
 
 export const countAns = p => Object.keys(p.ans).length;

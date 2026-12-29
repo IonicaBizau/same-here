@@ -110,3 +110,25 @@ test('deck leans on the partner’s yes pile and ends cleanly', () => {
   HOBBIES.forEach(h => { me.ans[h.id] = NO; });
   assert.equal(C.nextHobby(me, other), null);
 });
+
+test('a round is the same 40 different cards for everyone', () => {
+  for (const r of [1, 417, 999]) {
+    const ids = C.roundCards(r).map(h => h.id);
+    assert.equal(new Set(ids).size, 40);
+    assert.deepEqual(ids, C.roundCards(r).map(h => h.id));
+    assert.equal(new Set(C.roundCards(r).map(h => h.cat)).size, 23);
+  }
+  assert.notDeepEqual(C.roundCards(1), C.roundCards(2));
+});
+
+test('round codes survive typing, and catch every single wrong character', () => {
+  const ans = {}; C.roundCards(417).forEach((h, i) => { if (i % 4) ans[h.id] = i % 4; });
+  const code = C.roundCode(417, ans);
+  assert.match(code, /^([0-9A-Z]{4}-){4}[0-9A-Z]{4}$/);
+  assert.deepEqual(C.readRoundCode(code), { round: 417, ans });
+  assert.deepEqual(C.readRoundCode(` ${code.toLowerCase().replace(/-/g, ' ').replace(/0/g, 'o').replace(/1/g, 'l')}`), { round: 417, ans });
+  const raw = code.replace(/-/g, '');
+  for (let i = 0; i < 20; i++) for (const c of '0123456789ABCDEFGHJKMNPQRSTVWXYZ')
+    if (c !== raw[i]) assert.equal(C.readRoundCode(raw.slice(0, i) + c + raw.slice(i + 1)), null);
+  for (const bad of ['', 'hello', raw.slice(1), raw + '0', '!'.repeat(20)]) assert.equal(C.readRoundCode(bad), null);
+});

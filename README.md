@@ -6,6 +6,8 @@ Find the hobbies two people both want. Live at https://ionicabizau.github.io/sam
 2. They send a link, or hand over the device, and the other person does the same.
 3. The compare page shows what they share, what each could show the other, how keen each is by category, and where they differ.
 
+Or play **together**: enter the same number on two devices, answer the same 40 cards, and swap a 20-character code to compare.
+
 ## How it works
 
 It is a static site with no build step, no dependencies and no server. Answers are kept in the browser's local storage. Share links carry the answers (two bits per hobby) after the `#`, a part browsers don't send to the web server. Anyone who has a link can read the answers in it.
