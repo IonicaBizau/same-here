@@ -10,7 +10,7 @@ test('hobby list is well formed and unique', () => {
   for (const h of HOBBIES) {
     assert.ok(CATEGORIES[h.cat] && h.hint, h.name);
     assert.match(h.place + h.company, /^[iob][sdg]$/);
-    assert.ok([1, 2, 3].includes(h.effort) && [1, 2, 3].includes(h.cost), h.name);
+    assert.ok([1, 2, 3].includes(h.effort) && [1, 2, 3].includes(h.cost) && [1, 2, 3].includes(h.meaning), h.name);
     assert.ok(!seen.has(h.name.toLowerCase()), 'duplicate ' + h.name);
     seen.add(h.name.toLowerCase());
   }
@@ -117,6 +117,7 @@ test('a round is the same 40 different cards for everyone', () => {
     assert.equal(new Set(ids).size, 40);
     assert.deepEqual(ids, C.roundCards(r).map(h => h.id));
     assert.equal(new Set(C.roundCards(r).map(h => h.cat)).size, 23);
+    assert.ok(C.roundCards(r).every(h => h.company === 'd'));
   }
   assert.notDeepEqual(C.roundCards(1), C.roundCards(2));
 });
@@ -131,4 +132,16 @@ test('round codes survive typing, and catch every single wrong character', () =>
   for (let i = 0; i < 20; i++) for (const c of '0123456789ABCDEFGHJKMNPQRSTVWXYZ')
     if (c !== raw[i]) assert.equal(C.readRoundCode(raw.slice(0, i) + c + raw.slice(i + 1)), null);
   for (const bad of ['', 'hello', raw.slice(1), raw + '0', '!'.repeat(20)]) assert.equal(C.readRoundCode(bad), null);
+});
+
+test('hobbies for two come first, in the deck and in the shared list', () => {
+  for (const picks of [null, [[2], [0], [1], [3], [2], [], [], [1], [], [0]]]) {
+    const me = P('a', 'A'); if (picks) me.taste = C.tasteFrom(picks);
+    const skipped = new Set(), n = { d: 0, g: 0, s: 0 };
+    for (let i = 0; i < 100; i++) { const h = C.nextHobby(me, null, skipped); skipped.add(h.id); n[h.company]++; }
+    assert.ok(n.d >= 70 && n.s <= 12, JSON.stringify(n));
+  }
+  const all = {}; HOBBIES.forEach(h => { all[h.id] = TRY; });
+  const order = C.compare(P('a', 'A', all), P('b', 'B', all)).bothTry.map(h => h.company === 'd');
+  assert.equal(order.indexOf(false), order.lastIndexOf(true) + 1);
 });

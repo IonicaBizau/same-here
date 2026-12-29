@@ -120,10 +120,14 @@ export const topCategories = (taste, n = 4) => Object.entries(taste.c)
 
 /* ---------- which card next ---------- */
 
+// The point is doing things together, so hobbies for two always go first.
+const TOGETHER = { d: 1.2, g: 0.2, s: -1.2 };
+const forTwoFirst = (p, q) => (q.company === 'd') - (p.company === 'd') || q.meaning - p.meaning;
+
 /** How well a hobby fits, from the quiz plus what was answered so far. */
 export function makeScorer(person) {
   const t = person.taste;
-  const learned = { cat: {}, place: {}, effort: {} };
+  const learned = { cat: {}, place: {}, effort: {}, meaning: {} };
   for (const [i, v] of Object.entries(person.ans)) {
     const h = HOBBIES[i], w = v === LOVE ? 1.2 : v === TRY ? 0.8 : -1;
     for (const k in learned) {
@@ -133,7 +137,8 @@ export function makeScorer(person) {
   }
   const lean = (k, v) => { const s = learned[k][v]; return s ? s[0] / (s[1] + 2) : 0; };
   return h => {
-    let x = 2 * lean('cat', h.cat) + 0.6 * lean('place', h.place) + 0.6 * lean('effort', h.effort);
+    let x = TOGETHER[h.company] + 2 * lean('cat', h.cat) + 0.6 * lean('place', h.place) + 0.6 * lean('effort', h.effort)
+      + 0.6 * lean('meaning', h.meaning);
     if (t) {
       x += 0.9 * (t.c[h.cat] || 0);
       x += 0.25 * ((t.p[h.place] || 0));
@@ -159,7 +164,10 @@ export function nextHobby(person, other, skipped = new Set(), rnd = Math.random)
     const theirs = no.length && (!yes.length || rnd() < 0.35) ? no : yes;
     if (theirs.length) return theirs[Math.floor(rnd() * theirs.length)];
   }
-  if (rnd() < 0.2) return open[Math.floor(rnd() * open.length)];
+  if (rnd() < 0.2) {
+    const shared = open.filter(h => h.company !== 's');
+    if (shared.length) return shared[Math.floor(rnd() * shared.length)];
+  }
   const score = makeScorer(person);
   let best = null, top = -Infinity;
   for (const h of open) {
@@ -174,7 +182,7 @@ export function nextHobby(person, other, skipped = new Set(), rnd = Math.random)
 export const ROUND_SIZE = 40, MAX_ROUND = 999;
 const ROUND_POOL = 807; // frozen, so hobbies added later never change a round
 
-/** The same 40 hobbies, in the same order, for everyone who enters this number. */
+/** The same 40 hobbies for two, in the same order, for everyone who enters this number. */
 export function roundCards(round) {
   let s = round * 2654435761 >>> 0;
   const rnd = () => { // mulberry32
@@ -188,7 +196,7 @@ export function roundCards(round) {
     return a;
   };
   const by = {};
-  for (const h of shuffle(HOBBIES.slice(0, ROUND_POOL))) (by[h.cat] ||= []).push(h);
+  for (const h of shuffle(HOBBIES.slice(0, ROUND_POOL).filter(h => h.company === 'd'))) (by[h.cat] ||= []).push(h);
   const piles = shuffle(Object.values(by)), out = [];
   for (let i = 0; out.length < ROUND_SIZE; i++) out.push(piles[i % piles.length].pop());
   return out;
@@ -196,11 +204,15 @@ export function roundCards(round) {
 
 const DIGITS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // no I, L, O, U: easy to misread
 
+// Raise this whenever roundCards deals differently, so older codes are refused
+// instead of being read against the wrong cards.
+const DEAL = 1n;
+
 /** Round number, 40 answers and a check value in 20 characters. */
 export function roundCode(round, ans) {
   let n = BigInt(round);
   for (const h of roundCards(round)) n = n * 4n + BigInt(ans[h.id] || 0);
-  n = n * 1024n + n % 1021n;
+  n = n * 1024n + (n + DEAL) % 1021n;
   let s = '';
   for (let i = 0; i < 20; i++) { s = DIGITS[Number(n % 32n)] + s; n /= 32n; }
   return s.match(/.{4}/g).join('-');
@@ -212,7 +224,7 @@ export function readRoundCode(text) {
   if (s.length !== 20 || [...s].some(c => !DIGITS.includes(c))) return null;
   let n = [...s].reduce((x, c) => x * 32n + BigInt(DIGITS.indexOf(c)), 0n);
   const check = n % 1024n; n /= 1024n;
-  if (n % 1021n !== check) return null;
+  if ((n + DEAL) % 1021n !== check) return null;
   const vals = [];
   for (let i = 0; i < ROUND_SIZE; i++) { vals.unshift(Number(n % 4n)); n /= 4n; }
   const round = Number(n);
@@ -252,6 +264,7 @@ export function compare(a, b) {
     else if (y >= TRY) { r.onlyB.push(h); if (y === LOVE) r.clash.push(h); }
     else r.neither++;
   }
+  for (const k of ['bothLove', 'aLeads', 'bLeads', 'bothTry']) r[k].sort(forTwoFirst);
   r.shared = [...r.bothLove, ...r.aLeads, ...r.bLeads, ...r.bothTry];
   const union = r.shared.length + r.onlyA.length + r.onlyB.length;
   r.match = union ? Math.round(100 * r.shared.length / union) : 0;

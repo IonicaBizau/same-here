@@ -19,6 +19,10 @@ It is a static site with no build step, no dependencies and no server. Answers a
 | `app.js` | The interface |
 | `art.js` | One picture per category |
 
+## Meaningfulness
+
+Each hobby is rated *light fun*, *enriching* (skill, knowledge or health) or *meaningful* (helps others, deepens bonds or beliefs, or leaves something that lasts). The ratings are opinions, set in `hobbies.js` and easy to change.
+
 ## Adding hobbies
 
 Add lines to `LATER` at the bottom of `hobbies.js`. Never reorder or delete existing lines, because links store answers by position.

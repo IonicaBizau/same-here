@@ -137,6 +137,9 @@ const copyByHand = (title, value) => ask({ title, text: 'Your browser blocked au
 const pic = cat => `<div class="pic">${art(cat)}</div>`;
 const PLACE = { i: 'Indoors', o: 'Outdoors', b: 'In or out' };
 const COST = ['', 'Cheap or free', 'Some spending', 'Expensive'];
+const MEANING = ['', 'Light fun', 'Enriching', 'Meaningful'];
+const MEANS = ['', 'Light fun: play, rest or a treat.', 'Enriching: builds a skill, knowledge or health.', 'Meaningful: helps others, deepens bonds or beliefs, or leaves something that lasts.'];
+const COMPANY = { d: 'Good for two', g: 'Best in a group', s: 'Mostly solo' };
 const EFFORT = ['', 'Calm', 'Some effort', 'Strenuous'];
 const seg = (h, v) => `<div class="seg" role="group" aria-label="${esc(h.name)}">${ANSWERS.map(([n, long, short]) =>
   `<button data-act="seg" data-id="${h.id}" data-v="${n}" aria-pressed="${v === n}" aria-label="${long}">${short}</button>`).join('')}</div>`;
@@ -277,7 +280,7 @@ function drawCard() {
   const h = deck.card, n = countAns(me());
   $('#slot').innerHTML = `<div class="card">${pic(h.cat)}<span class="cat">${CATEGORIES[h.cat]}</span>
     <h2>${esc(h.name)}</h2><p>${esc(h.hint)}</p>
-    <div class="tags"><span>${PLACE[h.place]}</span><span>${EFFORT[h.effort]}</span><span>${COST[h.cost]}</span></div></div>`;
+    <div class="tags"><span>${COMPANY[h.company]}</span><span>${PLACE[h.place]}</span><span>${EFFORT[h.effort]}</span><span>${COST[h.cost]}</span><span class="m${h.meaning}">${MEANING[h.meaning]}</span></div></div>`;
   const left = route() === 'together' ? roundCards(me().round).filter(x => !me().ans[x.id]).length : null;
   $('#count').innerHTML = left !== null ? `${ROUND_SIZE - left} of ${ROUND_SIZE} answered` : n < ENOUGH ? `${n} of ${ENOUGH} for a good comparison`
     : `${n} answered. <a href="${pair() ? '#/compare' : '#/'}">${pair() ? `Compare with ${esc(pair().name)}` : 'Invite someone'}</a> or keep going`;
@@ -316,7 +319,7 @@ function togetherPage() {
   if (me().round) return deckPage();
   app.innerHTML = `<section class="deck"><div class="quiz done stack">
     <h1>Answer the same cards at the same time</h1>
-    <p>Agree on any number from 1 to ${MAX_ROUND} and enter it on both devices. You’ll each get the same ${ROUND_SIZE} cards, then swap a short code to see your match.</p>
+    <p>Agree on any number from 1 to ${MAX_ROUND} and enter it on both devices. You’ll each get the same ${ROUND_SIZE} cards, all things two people can do together, then swap a short code to see your match.</p>
     <form data-form="round" class="stack"><label for="round">Your number</label>
       <div class="row"><input id="round" name="round" type="number" inputmode="numeric" min="1" max="${MAX_ROUND}" required><button class="btn main">Start</button></div></form>
     <p class="small">On the other device, open ${esc(base().replace(/^https?:\/\//, ''))} and choose Together.</p></div></section>`;
@@ -369,7 +372,7 @@ function dragCard(card) {
 
 /* ---------- full list ---------- */
 
-const f = { q: '', cat: '', place: '', cost: '', status: '' };
+const f = { q: '', cat: '', place: '', cost: '', meaning: '', company: '', status: '' };
 const plainText = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 function listPage() {
   const sel = (k, label, opts) => `<select id="f-${k}" data-filter="${k}" aria-label="${label}">${opts.map(([v, t]) =>
@@ -379,6 +382,8 @@ function listPage() {
     ${sel('cat', 'Category', [['', 'All categories'], ...Object.entries(CATEGORIES)])}
     ${sel('place', 'Where', [['', 'Anywhere'], ['i', 'Indoors'], ['o', 'Outdoors']])}
     ${sel('cost', 'Cost', [['', 'Any cost'], ['1', 'Cheap or free'], ['2', 'Up to some spending']])}
+    ${sel('meaning', 'Meaningfulness', [['', 'Any meaning'], ['3', 'Meaningful'], ['2', 'Enriching'], ['1', 'Light fun']])}
+    ${sel('company', 'Company', [['', 'Any company'], ...Object.entries(COMPANY)])}
     ${sel('status', 'Your answers', [['', 'All answers'], ['open', 'Not answered'], ['yes', 'Try or love'], ['love', 'Love'], ['no', 'Not for me']])}
   </div></div><div class="wrap" id="rows" style="padding-bottom:70px"></div>`;
   rows();
@@ -388,7 +393,7 @@ function visible() {
   return HOBBIES.filter(h => {
     const v = ans[h.id] || 0;
     return (!f.cat || h.cat === f.cat) && (!f.place || h.place === f.place || h.place === 'b')
-      && (!f.cost || h.cost <= +f.cost)
+      && (!f.cost || h.cost <= +f.cost) && (!f.meaning || h.meaning === +f.meaning) && (!f.company || h.company === f.company)
       && (!f.status || { open: !v, yes: v >= TRY, love: v === LOVE, no: v === NO }[f.status])
       && (!q || plainText(`${h.name} ${h.hint} ${CATEGORIES[h.cat]}`).includes(q));
   });
@@ -396,18 +401,19 @@ function visible() {
 function rows() {
   const by = {};
   for (const h of visible()) (by[h.cat] ||= []).push(h);
-  $('#rows').innerHTML = Object.entries(by).map(([c, hs]) => `<section class="${hs.length > 12 ? 'browseCat' : ''}">
+  for (const hs of Object.values(by)) hs.sort((p, q) => 'dgs'.indexOf(p.company) - 'dgs'.indexOf(q.company));
+  $('#rows').innerHTML = (f.meaning ? `<p class="soft" style="padding-top:22px">${MEANS[f.meaning]} It’s only a starting opinion, and you may see it differently.</p>` : '') + (Object.entries(by).map(([c, hs]) => `<section class="${hs.length > 12 ? 'browseCat' : ''}">
     <div class="catHead">${pic(c)}<h2>${CATEGORIES[c]}</h2>
     ${hs.some(h => !me().ans[h.id]) ? `<button class="link small" data-act="rest" data-cat="${c}">Mark the rest “no”</button>` : ''}</div>
     <ul class="list">${hs.map(h => `<li><div class="txt"><b>${esc(h.name)}</b><br><span class="soft small">${esc(h.hint)}</span></div>${seg(h, me().ans[h.id])}</li>`).join('')}</ul></section>`).join('')
-    || '<div class="empty stack" style="margin-top:30px"><h3>No hobbies match</h3><button class="btn" data-act="clear">Clear search and filters</button></div>';
+    || '<div class="empty stack" style="margin-top:30px"><h3>No hobbies match</h3><button class="btn" data-act="clear">Clear search and filters</button></div>');
 }
 
 /* ---------- compare ---------- */
 
-const show = { place: '', cheap: false };
+const show = { place: '', cheap: false, deep: false, two: false };
 let picked = null;
-const fits = h => (!show.place || h.place === show.place || h.place === 'b') && (!show.cheap || h.cost === 1);
+const fits = h => (!show.place || h.place === show.place || h.place === 'b') && (!show.cheap || h.cost === 1) && (!show.deep || h.meaning === 3) && (!show.two || h.company === 'd');
 
 function venn(a, b, r) {
   const A = r.onlyA.length, S = r.shared.length, B = r.onlyB.length;
@@ -447,6 +453,7 @@ function comparePage() {
       <a class="btn main" href="#/cards">Answer cards</a></section>`;
     return;
   }
+  const deep = r.shared.filter(h => h.meaning === 3).length;
   const open = guest ? [] : (a.id === state.me ? r.askA : r.askB);
   const waiting = guest ? [] : (a.id === state.me ? r.askB : r.askA);
   const pct = fn => S ? `${Math.round(100 * r.shared.filter(fn).length / S)}%` : '–';
@@ -463,7 +470,7 @@ function comparePage() {
   <section class="wrap result"><div class="stack">
     <h1>${S ? `${A} and ${B} share ${plural(S, 'hobby', 'hobbies')}` : `${A} and ${B} haven’t matched yet`}</h1>
     <p>${r.rated < 25 ? `You’ve both answered only ${plural(r.rated, 'hobby', 'hobbies')} so far. The picture gets better with every card.`
-      : S ? `Most common ground: ${r.cats.filter(c => c.shared).slice(0, 3).map(c => CATEGORIES[c.cat].toLowerCase()).join('; ')}.` : 'Keep going, there are plenty of cards left.'}</p>
+      : S ? `Most common ground: ${r.cats.filter(c => c.shared).slice(0, 3).map(c => CATEGORIES[c.cat].toLowerCase()).join('; ')}.${deep ? ` ${deep === S ? (S === 1 ? 'It’s a meaningful one' : 'All of them are meaningful') : `${deep} of the ${S} ${deep === 1 ? 'is' : 'are'} especially meaningful`}.` : ''}` : 'Keep going, there are plenty of cards left.'}</p>
     <div class="row">${guest
       ? `<button class="btn" data-act="claim" data-i="0">I’m ${A}</button><button class="btn" data-act="claim" data-i="1">I’m ${B}</button><a class="btn" href="#/" data-act="leave">Start my own</a>`
       : pair().byCode ? '<button class="btn main" data-act="newround">Play another round</button>'
@@ -480,7 +487,7 @@ function comparePage() {
     <div><b>${pct(h => h.cost === 1)}</b><span>of your shared hobbies are cheap or free</span></div></div></section>
   ${S ? `<section class="pick"><div class="wrap" id="pick"></div></section>
   <section class="wrap section stack"><h2>Your shared hobbies</h2>
-    <div class="row chips" role="group" aria-label="Filter shared hobbies">${chip('place', !show.place, 'Anywhere')}${chip('place', show.place === 'i', 'Indoors', 'i')}${chip('place', show.place === 'o', 'Outdoors', 'o')}${chip('cheap', show.cheap, 'Cheap or free')}</div>
+    <div class="row chips" role="group" aria-label="Filter shared hobbies">${chip('place', !show.place, 'Anywhere')}${chip('place', show.place === 'i', 'Indoors', 'i')}${chip('place', show.place === 'o', 'Outdoors', 'o')}${chip('cheap', show.cheap, 'Cheap or free')}${chip('two', show.two, 'Good for two')}${chip('deep', show.deep, 'Meaningful')}</div>
     <div class="groups">${groups || '<p class="empty">Nothing shared fits these filters.</p>'}</div>
     <button class="btn" data-act="copylist">Copy the list as text</button></section>` : ''}
   ${open.length ? `<section class="wrap section stack"><h2>${esc(pair().name)} said yes. Would you?</h2>
@@ -502,8 +509,13 @@ function comparePage() {
   if (S) drawPick(r.shared);
   comparePage.last = { a, b, r };
 }
+// The random pick prefers what fits the filters, then what suits two people.
+function pickPool(shared) {
+  const fit = shared.filter(fits), from = fit.length ? fit : shared, two = from.filter(h => h.company === 'd');
+  return two.length ? two : from;
+}
 function drawPick(shared) {
-  const from = shared.filter(fits), pool = from.length ? from : shared;
+  const pool = pickPool(shared);
   if (!pool.includes(picked)) picked = pool[Math.floor(Math.random() * pool.length)];
   $('#pick').innerHTML = `${pic(picked.cat)}<div aria-live="polite"><p>Can’t decide? Try this one.</p><h2>${esc(picked.name)}</h2><p>${esc(picked.hint)}</p></div>
     <button class="btn" data-act="reroll" ${pool.length < 2 ? 'hidden' : ''}>Pick another</button>`;
@@ -579,9 +591,11 @@ const ACT = {
   },
   clear() { for (const k in f) f[k] = ''; listPage(); },
   place(d) { show.place = d.v; comparePage(); },
+  two() { show.two = !show.two; comparePage(); },
+  deep() { show.deep = !show.deep; comparePage(); },
   cheap() { show.cheap = !show.cheap; comparePage(); },
   reroll() {
-    const { shared } = comparePage.last.r, old = picked, fit = shared.filter(fits), pool = (fit.length ? fit : shared).filter(h => h !== old);
+    const { shared } = comparePage.last.r, old = picked, pool = pickPool(shared).filter(h => h !== old);
     picked = pool[Math.floor(Math.random() * pool.length)];
     drawPick(shared); $('[data-act=reroll]').focus();
   },
