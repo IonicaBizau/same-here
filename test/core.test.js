@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import * as C from '../core.js';
+const { HOBBIES, CATEGORIES, NO, TRY, LOVE } = C;
+const P = (id, name, ans = {}) => ({ id, name, ans });
+
+test('hobby list is well formed and unique', () => {
+  const seen = new Set();
+  for (const h of HOBBIES) {
+    assert.ok(CATEGORIES[h.cat] && h.hint, h.name);
+    assert.match(h.place + h.company, /^[iob][sdg]$/);
+    assert.ok([1, 2, 3].includes(h.effort) && [1, 2, 3].includes(h.cost), h.name);
+    assert.ok(!seen.has(h.name.toLowerCase()), 'duplicate ' + h.name);
+    seen.add(h.name.toLowerCase());
+  }
+});
+
+test('first 807 positions never change, or old links break', () => {
+  // Fixing a typo in a name is fine: update the hash. Reordering is not.
+  const sum = createHash('sha1').update(HOBBIES.slice(0, 807).map(h => h.name).join('|')).digest('hex');
+  assert.equal(sum, '40e28575c97e574f956bae82270d72bf76b7562d');
+});
+
+test('a full set of answers survives a link, with accents in the name', () => {
+  const ans = {};
+  HOBBIES.forEach(h => { if (h.id % 4) ans[h.id] = h.id % 4; });
+  const p = P('abc12345', 'Zoë Ștefan 🎈', ans);
+  const s = C.encodePerson(p);
+  assert.deepEqual(C.decodePerson(s), p);
+  assert.match(s, /^[\w.-]+$/);
+  assert.ok(s.length < 330);
+});
+
+test('broken links are reported, not thrown', () => {
+  for (const h of ['#i=zzz', '#i=abc12345.!!.@@', '#r=abc12345.QQ.AA', '#i=<img>.QQ.AA'])
+    assert.equal(C.parseHash(h).kind, 'broken', h);
+  assert.equal(C.parseHash('#/browse'), null);
+  const a = C.encodePerson(P('abc12345', 'A')), b = C.encodePerson(P('xyz12345', 'B'));
+  assert.equal(C.parseHash(`#r=${a}~${b}`).kind, 'result');
+  assert.equal(C.parseHash(`#r=${a}~${a}`).kind, 'broken');
+});
+
+test('compare sorts every combination into the right pile', () => {
+  const a = P('a', 'A', { 0: LOVE, 1: LOVE, 2: TRY, 3: TRY, 4: LOVE, 5: NO, 6: NO, 7: LOVE });
+  const b = P('b', 'B', { 0: LOVE, 1: TRY, 2: LOVE, 3: TRY, 4: NO, 5: TRY, 6: NO, 8: TRY, 9: NO });
+  const r = C.compare(a, b), ids = k => r[k].map(h => h.id);
+  assert.deepEqual([ids('bothLove'), ids('aLeads'), ids('bLeads'), ids('bothTry')], [[0], [1], [2], [3]]);
+  assert.deepEqual([ids('onlyA'), ids('onlyB'), ids('clash')], [[4], [5], [4]]);
+  assert.deepEqual([ids('askB'), ids('askA')], [[7], [8]]);
+  assert.equal(r.neither, 1);
+  assert.equal(r.rated, 7);
+  assert.equal(r.match, 67); // 4 of 6
+  assert.equal(r.agree, 71); // 5 of 7
+});
+
+test('compare handles two empty people', () => {
+  const r = C.compare(P('a', 'A'), P('b', 'B'));
+  assert.equal(r.match, 0); assert.equal(r.agree, 0);
+});
+
+test('venn areas follow the counts', () => {
+  const { ra, rb, d } = C.vennLayout(10, 10, 10);
+  assert.ok(Math.abs(ra - rb) < 1e-6 && d > 0 && d < ra + rb);
+  const none = C.vennLayout(5, 0, 5);
+  assert.ok(none.d > none.ra + none.rb);
+  for (const v of [[0, 5, 0], [0, 5, 20], [0, 0, 0], [100, 1, 0]])
+    assert.ok(Object.values(C.vennLayout(...v)).every(Number.isFinite), String(v));
+});
+
+test('every quiz category exists and every category can be reached', () => {
+  const hit = new Set();
+  C.QUIZ.forEach(q => q.o.forEach(([, fx]) => (fx.c || '').split(' ').filter(Boolean).forEach(c => {
+    assert.ok(CATEGORIES[c], c); hit.add(c);
+  })));
+  assert.deepEqual(Object.keys(CATEGORIES).filter(c => !hit.has(c)), []);
+});
+
+test('quiz answers steer the deck', () => {
+  const outdoorsy = P('a', 'A'); outdoorsy.taste = C.tasteFrom([0, 1, 3, 0, null, 0, 1, null, 0, null]);
+  const cosy = P('b', 'B'); cosy.taste = C.tasteFrom([1, 3, 0, 3, 0, 0, 0, null, 3, 3]);
+  const share = p => {
+    const skipped = new Set(); let out = 0;
+    for (let i = 0; i < 100; i++) { const h = C.nextHobby(p, null, skipped); skipped.add(h.id); if (h.place === 'o') out++; }
+    return out;
+  };
+  assert.ok(share(outdoorsy) > share(cosy) + 25);
+});
+
+test('deck leans on the partner’s yes pile and ends cleanly', () => {
+  const other = P('b', 'B'); for (let i = 0; i < 40; i++) other.ans[i * 20] = i % 2 ? LOVE : TRY;
+  const me = P('a', 'A'); let hits = 0;
+  for (let i = 0; i < 60; i++) { const h = C.nextHobby(me, other); me.ans[h.id] = NO; if (other.ans[h.id]) hits++; }
+  assert.ok(hits >= 15, String(hits));
+  HOBBIES.forEach(h => { me.ans[h.id] = NO; });
+  assert.equal(C.nextHobby(me, other), null);
+});

@@ -1,0 +1,229 @@
+// Pure logic: no DOM, no storage. Tested in test/core.test.js.
+import { HOBBIES, CATEGORIES } from './hobbies.js';
+
+export const NO = 1, TRY = 2, LOVE = 3; // 0 = not answered
+
+/* ---------- share links ---------- */
+
+const toB64 = bytes => btoa(String.fromCharCode(...bytes))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64 = s => Uint8Array.from(
+  atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+export const cleanName = s => [...String(s).replace(/\s+/g, ' ').trim()].slice(0, 24).join('');
+
+/** Pack a person as id.name.answers, two bits per hobby. */
+export function encodePerson(p) {
+  const bytes = new Uint8Array(Math.ceil(HOBBIES.length / 4));
+  for (const [i, v] of Object.entries(p.ans)) bytes[i >> 2] |= v << ((i & 3) * 2);
+  return [p.id, toB64(new TextEncoder().encode(p.name)), toB64(bytes)].join('.');
+}
+
+/** Returns a person, or null when the text is not a valid payload. */
+export function decodePerson(text) {
+  try {
+    const [id, name, data, extra] = text.split('.');
+    if (extra !== undefined || !/^[a-z0-9]{6,12}$/.test(id)) return null;
+    const bytes = fromB64(data), ans = {};
+    for (let i = 0; i < Math.min(HOBBIES.length, bytes.length * 4); i++) {
+      const v = (bytes[i >> 2] >> ((i & 3) * 2)) & 3;
+      if (v) ans[i] = v;
+    }
+    const n = cleanName(new TextDecoder('utf-8', { fatal: true }).decode(fromB64(name)));
+    return n ? { id, name: n, ans } : null;
+  } catch { return null; }
+}
+
+/** '#i=…' is an invitation (one person); '#r=…~…' is a finished result. */
+export function parseHash(hash) {
+  const m = /^#([ir])=(.+)$/.exec(hash);
+  if (!m) return null;
+  const people = m[2].split('~').map(decodePerson);
+  const want = m[1] === 'i' ? 1 : 2;
+  if (people.length !== want || people.includes(null)) return { kind: 'broken' };
+  if (want === 2 && people[0].id === people[1].id) return { kind: 'broken' };
+  return { kind: m[1] === 'i' ? 'invite' : 'result', people };
+}
+
+/* ---------- quiz ---------- */
+
+// Each option nudges a taste profile. c: categories, p: place, e: effort,
+// m: money, s: company.
+export const QUIZ = [
+  { q: 'It’s Saturday morning and nothing is planned. What sounds best?', o: [
+    ['Boots on, out into the hills', { c: 'adventure nature', p: 'o', e: 3 }],
+    ['A slow breakfast, then a book', { c: 'calm words', p: 'i', e: 1 }],
+    ['Something half-built on the table', { c: 'make craft tech', p: 'i' }],
+    ['A market, a café, a new street', { c: 'travel collect drink', p: 'o', e: 1 }]] },
+  { q: 'What would you like to have at the end of a good weekend?', o: [
+    ['Something I made with my hands', { c: 'make craft art' }],
+    ['Tired legs', { c: 'sport move adventure', e: 3 }],
+    ['A story to tell', { c: 'travel stage adventure' }],
+    ['A clear head', { c: 'calm nature garden', e: 1 }]] },
+  { q: 'Pick a room to be let loose in.', o: [
+    ['A kitchen with a full pantry', { c: 'food drink', p: 'i' }],
+    ['A workshop with every tool', { c: 'make tech', p: 'i' }],
+    ['A studio with paint and instruments', { c: 'art music stage', p: 'i' }],
+    ['No room. The garden, please', { c: 'garden animal nature', p: 'o' }]] },
+  { q: 'How do you feel about getting out of breath?', o: [
+    ['Love it, the harder the better', { c: 'sport move', e: 3 }],
+    ['Fine, if the view is worth it', { c: 'adventure water winter', e: 2 }],
+    ['A gentle walk is plenty', { c: 'nature travel', e: 1 }],
+    ['I would rather sit down', { c: 'game words calm', e: 1 }]] },
+  { q: 'A rainy evening at home. You reach for…', o: [
+    ['A board game or a puzzle', { c: 'game', p: 'i' }],
+    ['An instrument or a playlist', { c: 'music', p: 'i' }],
+    ['Yarn, paper or paint', { c: 'craft art', p: 'i' }],
+    ['A film or a series', { c: 'stage', p: 'i' }]] },
+  { q: 'What kind of company suits a hobby best?', o: [
+    ['Just the two of us', { s: 'd' }],
+    ['A whole group', { s: 'g', c: 'people sport' }],
+    ['Side by side, each on our own thing', { s: 's', c: 'words art craft' }],
+    ['Animals count as company', { c: 'animal nature' }]] },
+  { q: 'How much would you spend to start something new?', o: [
+    ['Close to nothing', { m: 1 }],
+    ['A little, for decent gear', { m: 2 }],
+    ['It’s fine if it costs, when I love it', { m: 3 }]] },
+  { q: 'Which of these would you brag about?', o: [
+    ['Speaking another language', { c: 'learn travel' }],
+    ['Fixing what everyone else threw out', { c: 'tech make' }],
+    ['Feeding twelve people without panic', { c: 'food people' }],
+    ['Performing in front of a crowd', { c: 'stage music' }]] },
+  { q: 'Pick somewhere to spend a holiday.', o: [
+    ['By the sea or a lake', { c: 'water', p: 'o' }],
+    ['In the snow', { c: 'winter', p: 'o' }],
+    ['In an old city full of museums', { c: 'collect travel learn' }],
+    ['In a cabin with a fireplace', { c: 'calm words game nature' }]] },
+  { q: 'What do you lose track of time doing?', o: [
+    ['Working out how something works', { c: 'tech learn game' }],
+    ['Talking with people', { c: 'people drink', s: 'g' }],
+    ['Making things look beautiful', { c: 'art craft garden stage' }],
+    ['Digging into the past', { c: 'collect words learn' }]] },
+];
+
+/** Turn picked option indexes (null = skipped) into a taste profile. */
+export function tasteFrom(picks) {
+  const t = { c: {}, p: {}, e: {}, s: {}, m: 0 };
+  picks.forEach((pick, qi) => {
+    if (pick == null) return;
+    const fx = QUIZ[qi].o[pick][1];
+    for (const c of (fx.c || '').split(' ').filter(Boolean)) t.c[c] = (t.c[c] || 0) + 1;
+    for (const k of ['p', 'e', 's']) if (fx[k]) t[k][fx[k]] = (t[k][fx[k]] || 0) + 1;
+    if (fx.m) t.m = fx.m;
+  });
+  return t;
+}
+
+export const topCategories = (taste, n = 4) => Object.entries(taste.c)
+  .sort((a, b) => b[1] - a[1]).slice(0, n).map(([c]) => c);
+
+/* ---------- which card next ---------- */
+
+/** How well a hobby fits, from the quiz plus what was answered so far. */
+export function makeScorer(person) {
+  const t = person.taste;
+  const learned = { cat: {}, place: {}, effort: {} };
+  for (const [i, v] of Object.entries(person.ans)) {
+    const h = HOBBIES[i], w = v === LOVE ? 1.2 : v === TRY ? 0.8 : -1;
+    for (const k in learned) {
+      const slot = learned[k][h[k]] ||= [0, 0];
+      slot[0] += w; slot[1]++;
+    }
+  }
+  const lean = (k, v) => { const s = learned[k][v]; return s ? s[0] / (s[1] + 2) : 0; };
+  return h => {
+    let x = 2 * lean('cat', h.cat) + 0.6 * lean('place', h.place) + 0.6 * lean('effort', h.effort);
+    if (t) {
+      x += 0.9 * (t.c[h.cat] || 0);
+      x += 0.25 * ((t.p[h.place] || 0));
+      x += 0.35 * (t.e[h.effort] || 0);
+      x += 0.5 * (t.s[h.company] || 0);
+      if (t.m && h.cost > t.m) x -= 0.9 * (h.cost - t.m);
+    }
+    return x;
+  };
+}
+
+/**
+ * Next hobby to show. Mostly good fits, some surprises, and, when comparing
+ * with someone, about half from their yes pile so the two lists can meet.
+ */
+export function nextHobby(person, other, skipped = new Set(), rnd = Math.random) {
+  const open = HOBBIES.filter(h => !person.ans[h.id] && !skipped.has(h.id));
+  if (!open.length) return null;
+  if (other && rnd() < 0.5) {
+    const theirs = open.filter(h => other.ans[h.id] >= TRY);
+    if (theirs.length) return theirs[Math.floor(rnd() * theirs.length)];
+  }
+  if (rnd() < 0.2) return open[Math.floor(rnd() * open.length)];
+  const score = makeScorer(person);
+  let best = null, top = -Infinity;
+  for (const h of open) {
+    const s = score(h) + rnd() * 2;
+    if (s > top) { top = s; best = h; }
+  }
+  return best;
+}
+
+/* ---------- comparing ---------- */
+
+export const countAns = p => Object.keys(p.ans).length;
+export const countYes = p => Object.values(p.ans).filter(v => v >= TRY).length;
+
+export function compare(a, b) {
+  const r = {
+    bothLove: [], aLeads: [], bLeads: [], bothTry: [], // shared yeses
+    onlyA: [], onlyB: [], clash: [], neither: 0,       // both answered
+    askB: [], askA: [],                                // one yes, other blank
+    rated: 0, cats: [],
+  };
+  const cats = {};
+  for (const h of HOBBIES) {
+    const x = a.ans[h.id] || 0, y = b.ans[h.id] || 0;
+    if (!x && !y) continue;
+    const c = cats[h.cat] ||= { cat: h.cat, a: 0, b: 0, an: 0, bn: 0, shared: 0 };
+    if (x) { c.an++; if (x >= TRY) c.a++; }
+    if (y) { c.bn++; if (y >= TRY) c.b++; }
+    if (!x) { if (y >= TRY) r.askA.push(h); continue; }
+    if (!y) { if (x >= TRY) r.askB.push(h); continue; }
+    r.rated++;
+    if (x >= TRY && y >= TRY) {
+      c.shared++;
+      (x === LOVE ? (y === LOVE ? r.bothLove : r.aLeads)
+        : (y === LOVE ? r.bLeads : r.bothTry)).push(h);
+    } else if (x >= TRY) { r.onlyA.push(h); if (x === LOVE) r.clash.push(h); }
+    else if (y >= TRY) { r.onlyB.push(h); if (y === LOVE) r.clash.push(h); }
+    else r.neither++;
+  }
+  r.shared = [...r.bothLove, ...r.aLeads, ...r.bLeads, ...r.bothTry];
+  const union = r.shared.length + r.onlyA.length + r.onlyB.length;
+  r.match = union ? Math.round(100 * r.shared.length / union) : 0;
+  r.agree = r.rated ? Math.round(100 * (r.shared.length + r.neither) / r.rated) : 0;
+  r.cats = Object.values(cats).filter(c => c.a || c.b)
+    .sort((p, q) => q.shared - p.shared || (q.a + q.b) - (p.a + p.b));
+  return r;
+}
+
+/** Circle radii and distance so the areas match the three counts. */
+export function vennLayout(onlyA, both, onlyB, R = 100) {
+  const A = onlyA + both, B = onlyB + both, max = Math.max(A, B, 1);
+  const ra = R * Math.sqrt(Math.max(A, max * 0.08) / max);
+  const rb = R * Math.sqrt(Math.max(B, max * 0.08) / max);
+  const target = Math.PI * R * R * both / max;
+  if (!both) return { ra, rb, d: ra + rb + 6 };
+  const lens = d => {
+    if (d >= ra + rb) return 0;
+    if (d <= Math.abs(ra - rb)) return Math.PI * Math.min(ra, rb) ** 2;
+    const u = Math.acos((d * d + ra * ra - rb * rb) / (2 * d * ra));
+    const v = Math.acos((d * d + rb * rb - ra * ra) / (2 * d * rb));
+    return ra * ra * (u - Math.sin(2 * u) / 2) + rb * rb * (v - Math.sin(2 * v) / 2);
+  };
+  let lo = Math.abs(ra - rb), hi = ra + rb;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (lens(mid) > target) lo = mid; else hi = mid;
+  }
+  return { ra, rb, d: (lo + hi) / 2 };
+}
+
+export { HOBBIES, CATEGORIES };
