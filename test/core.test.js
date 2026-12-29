@@ -87,6 +87,13 @@ test('quiz answers steer the deck', () => {
   assert.ok(share(outdoorsy) > share(cosy) + 25);
 });
 
+test('deck also shows what the partner turned down, so the match is not inflated', () => {
+  const other = P('b', 'B'); for (let i = 0; i < 200; i++) other.ans[i * 4] = i % 2 ? TRY : NO;
+  const me = P('a', 'A'); let yes = 0, no = 0;
+  for (let i = 0; i < 150; i++) { const h = C.nextHobby(me, other); me.ans[h.id] = TRY; if (other.ans[h.id] === NO) no++; else if (other.ans[h.id]) yes++; }
+  assert.ok(no >= 15 && yes > no, `${yes} yes, ${no} no`);
+});
+
 test('deck leans on the partner’s yes pile and ends cleanly', () => {
   const other = P('b', 'B'); for (let i = 0; i < 40; i++) other.ans[i * 20] = i % 2 ? LOVE : TRY;
   const me = P('a', 'A'); let hits = 0;

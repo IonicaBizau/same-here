@@ -146,13 +146,16 @@ export function makeScorer(person) {
 
 /**
  * Next hobby to show. Mostly good fits, some surprises, and, when comparing
- * with someone, about half from their yes pile so the two lists can meet.
+ * with someone, over half from what they answered so the two lists can meet.
+ * That includes their noes: drawing only on yeses would inflate the match.
  */
 export function nextHobby(person, other, skipped = new Set(), rnd = Math.random) {
   const open = HOBBIES.filter(h => !person.ans[h.id] && !skipped.has(h.id));
   if (!open.length) return null;
-  if (other && rnd() < 0.5) {
-    const theirs = open.filter(h => other.ans[h.id] >= TRY);
+  if (other && rnd() < 0.6) {
+    const yes = open.filter(h => other.ans[h.id] >= TRY);
+    const no = open.filter(h => other.ans[h.id] === NO);
+    const theirs = no.length && (!yes.length || rnd() < 0.35) ? no : yes;
     if (theirs.length) return theirs[Math.floor(rnd() * theirs.length)];
   }
   if (rnd() < 0.2) return open[Math.floor(rnd() * open.length)];
