@@ -50,12 +50,12 @@ export function parseHash(hash) {
 // Each option nudges a taste profile. c: categories, p: place, e: effort,
 // m: money, s: company.
 export const QUIZ = [
-  { q: 'It’s Saturday morning and nothing is planned. What sounds best?', o: [
+  { q: 'You have a free day and no plans. What sounds best?', o: [
     ['Boots on, out into the hills', { c: 'adventure nature', p: 'o', e: 3 }],
     ['A slow breakfast, then a book', { c: 'calm words', p: 'i', e: 1 }],
     ['Something half-built on the table', { c: 'make craft tech', p: 'i' }],
     ['A market, a café, a new street', { c: 'travel collect drink', p: 'o', e: 1 }]] },
-  { q: 'What would you like to have at the end of a good weekend?', o: [
+  { q: 'What would you like to have at the end of a good day off?', o: [
     ['Something I made with my hands', { c: 'make craft art' }],
     ['Tired legs', { c: 'sport move adventure', e: 3 }],
     ['A story to tell', { c: 'travel stage adventure' }],

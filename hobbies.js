@@ -439,7 +439,7 @@ Foosball|i11d|No spinning allowed
 Running|o31d|Shoes on, out the door
 Couch to 5K|o21d|Nine weeks from zero
 Running races together|o31d|Sign up so you can't back out
-Parkrun|o21g|Free 5K every Saturday
+Parkrun|o21g|A free, friendly 5K in the park
 Evening walks|o11d|Twenty minutes, no phones
 Nordic walking|o21d|Poles make it a workout
 Strength training|i32d|Spot each other
