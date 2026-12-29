@@ -76,9 +76,17 @@ test('every quiz category exists and every category can be reached', () => {
   assert.deepEqual(Object.keys(CATEGORIES).filter(c => !hit.has(c)), []);
 });
 
+test('a first choice counts more than a second, and order matters', () => {
+  const rest = Array(9).fill([]);
+  const ab = C.tasteFrom([[0, 1], ...rest]), ba = C.tasteFrom([[1, 0], ...rest]);
+  assert.ok(ab.c.adventure > ab.c.words && ab.c.words > 0);
+  assert.ok(ba.c.words > ba.c.adventure && ba.c.adventure > 0);
+  assert.deepEqual(C.tasteFrom([[], ...rest]).c, {});
+});
+
 test('quiz answers steer the deck', () => {
-  const outdoorsy = P('a', 'A'); outdoorsy.taste = C.tasteFrom([0, 1, 3, 0, null, 0, 1, null, 0, null]);
-  const cosy = P('b', 'B'); cosy.taste = C.tasteFrom([1, 3, 0, 3, 0, 0, 0, null, 3, 3]);
+  const outdoorsy = P('a', 'A'); outdoorsy.taste = C.tasteFrom([[0], [1], [3], [0], [], [0], [1], [], [0], []]);
+  const cosy = P('b', 'B'); cosy.taste = C.tasteFrom([[1], [3], [0], [3], [0], [0], [0], [], [3], [3]]);
   const share = p => {
     const skipped = new Set(); let out = 0;
     for (let i = 0; i < 100; i++) { const h = C.nextHobby(p, null, skipped); skipped.add(h.id); if (h.place === 'o') out++; }

@@ -110,8 +110,11 @@ label{font-weight:600}
 .quiz h1{font-size:clamp(29px,5vw,44px);min-height:2.16em}
 .quiz.done h1{min-height:0}
 .options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
-.options button{min-height:92px;padding:16px 18px;border:0;border-radius:20px;background:#fff;color:var(--k);font-weight:700;font-size:18px;line-height:1.25;text-align:left}
-.options button:hover,.options button[aria-pressed=true]{background:var(--k);color:#fff}
+.options button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:92px;padding:16px 18px;border:0;border-radius:20px;background:#fff;color:var(--k);font-weight:700;font-size:18px;line-height:1.25;text-align:left}
+.options button[aria-pressed=true]{background:var(--k);color:#fff}
+@media(hover:hover){.options button:hover{box-shadow:inset 0 0 0 3px var(--k)}}
+.rank{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:var(--k);font:800 19px/1 Gabarito,sans-serif}
+.quiz>.between{min-height:50px}
 
 /* browse */
 .filters{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}

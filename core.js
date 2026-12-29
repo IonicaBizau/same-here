@@ -101,16 +101,17 @@ export const QUIZ = [
     ['Digging into the past', { c: 'collect words learn' }]] },
 ];
 
-/** Turn picked option indexes (null = skipped) into a taste profile. */
+const RANK = [1, 0.6, 0.35, 0.2]; // how much a 1st, 2nd, 3rd, 4th choice counts
+
+/** Turn picks into a taste profile: per question, option indexes, favourite first. */
 export function tasteFrom(picks) {
   const t = { c: {}, p: {}, e: {}, s: {}, m: 0 };
-  picks.forEach((pick, qi) => {
-    if (pick == null) return;
-    const fx = QUIZ[qi].o[pick][1];
-    for (const c of (fx.c || '').split(' ').filter(Boolean)) t.c[c] = (t.c[c] || 0) + 1;
-    for (const k of ['p', 'e', 's']) if (fx[k]) t[k][fx[k]] = (t[k][fx[k]] || 0) + 1;
-    if (fx.m) t.m = fx.m;
-  });
+  picks.forEach((ranked, qi) => ranked.forEach((pick, place) => {
+    const fx = QUIZ[qi].o[pick][1], w = RANK[place];
+    for (const c of (fx.c || '').split(' ').filter(Boolean)) t.c[c] = (t.c[c] || 0) + w;
+    for (const k of ['p', 'e', 's']) if (fx[k]) t[k][fx[k]] = (t[k][fx[k]] || 0) + w;
+    if (fx.m) t.m = Math.max(t.m, fx.m); // the most they would be happy to spend
+  }));
   return t;
 }
 

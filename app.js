@@ -182,7 +182,7 @@ function home() {
 
 let quiz = null;
 function quizPage() {
-  quiz ||= { at: 0, picks: QUIZ.map(() => null) };
+  quiz ||= { at: 0, picks: QUIZ.map(() => []) };
   if (quiz.at >= QUIZ.length) {
     const top = topCategories(me().taste);
     app.innerHTML = `<section class="deck"><div class="quiz done stack">
@@ -192,16 +192,22 @@ function quizPage() {
       <div class="row"><a class="btn main" href="#/cards">Start the cards</a><button class="btn" data-act="requiz">Take it again</button></div></div></section>`;
     return;
   }
-  const { q, o } = QUIZ[quiz.at];
+  const { q, o } = QUIZ[quiz.at], chosen = quiz.picks[quiz.at];
   app.innerHTML = `<section class="deck"><div class="quiz stack">
     <div class="meter" style="width:100%"><span>Question ${quiz.at + 1} of ${QUIZ.length}</span><div><i style="width:${100 * (quiz.at + 1) / QUIZ.length}%"></i></div></div>
     <h1>${q}</h1>
-    <div class="options">${o.map(([t], i) => `<button data-act="pick" data-i="${i}" aria-pressed="${quiz.picks[quiz.at] === i}">${t}</button>`).join('')}</div>
+    <p>Pick as many as you like, favourite first.</p>
+    <div class="options">${o.map(([t], i) => `<button data-act="pick" data-i="${i}" aria-pressed="${chosen.includes(i)}"><span>${t}</span>${chosen.includes(i) ? `<b class="rank" aria-label="choice ${chosen.indexOf(i) + 1}">${chosen.indexOf(i) + 1}</b>` : ''}</button>`).join('')}</div>
     <div class="between" style="width:100%">${quiz.at ? '<button class="link" data-act="quizback">Back</button>' : '<span></span>'}
-      <button class="link" data-act="pick">Skip this one</button></div></div></section>`;
+      ${chosen.length ? '<button class="btn main" data-act="quiznext">Next</button>' : '<button class="link" data-act="quiznext">Skip this one</button>'}</div></div></section>`;
 }
-function pick(i) {
-  quiz.picks[quiz.at++] = i;
+function pick(i) { // tap to add at the end of the ranking, tap again to take it out
+  const chosen = quiz.picks[quiz.at], at = chosen.indexOf(i);
+  if (at < 0) chosen.push(i); else chosen.splice(at, 1);
+  quizPage(); $(`[data-act=pick][data-i="${i}"]`).focus({ preventScroll: true });
+}
+function quizNext() {
+  quiz.at++;
   if (quiz.at === QUIZ.length) { me().taste = tasteFrom(quiz.picks); save(); }
   quizPage(); scrollTo(0, 0);
 }
@@ -462,7 +468,8 @@ const ACT = {
     state.pair ||= others()[0]?.id || null;
     quiz = null; save(); render();
   },
-  pick: d => pick(d.i == null ? null : +d.i),
+  pick: d => pick(+d.i),
+  quiznext: quizNext,
   quizback() { quiz.at--; quizPage(); },
   requiz() { quiz = null; quizPage(); },
   answer: d => answer(+d.v),
